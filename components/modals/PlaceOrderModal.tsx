@@ -15,8 +15,6 @@ import {
 } from '@/components/forms';
 import { useTradingStore } from '@/hooks/useTradingStore';
 import { useAccountSummary } from '@/hooks/useAccountSummary';
-import { useAuth } from '@/contexts/AuthContext';
-import { submitVerifiedOrder } from '@/lib/api';
 import {
   calculateRequiredMargin,
   formatCurrency,
@@ -76,10 +74,7 @@ export function PlaceOrderModal({
   const [step, setStep] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [tradeTotpCode, setTradeTotpCode] = useState('');
-  const [emailConfirmed, setEmailConfirmed] = useState(false);
 
-  const { user } = useAuth();
   const quote = useTradingStore((s) => s.quote);
   const placeOrder = useTradingStore((s) => s.placeOrder);
   const account = useAccountSummary();
@@ -202,9 +197,6 @@ export function PlaceOrderModal({
     setStep((s) => Math.min(STEPS.length - 1, s + 1));
   };
 
-  const notionalUsd = Number((entryPrice * quantity * 100).toFixed(2));
-  const needsTrade2FA = Boolean(user?.totpEnabled && notionalUsd > 1000);
-
   const onSubmit = async (formValues: OrderFormValues) => {
     if (hasRiskValidationIssue) {
       setSubmitError(
@@ -212,35 +204,9 @@ export function PlaceOrderModal({
       );
       return;
     }
-    if (needsTrade2FA && !/^\d{6}$/.test(tradeTotpCode.trim())) {
-      setSubmitError(
-        'Enter your 6-digit 2FA code to authorize trades above $1,000.'
-      );
-      return;
-    }
-
     setSubmitting(true);
     setSubmitError(null);
-
-    try {
-      await submitVerifiedOrder({
-        symbol: formValues.symbol,
-        side: formValues.side,
-        type: formValues.orderType,
-        volumeLots: formValues.quantity,
-        price: entryPrice,
-        stopLoss: slPrice,
-        takeProfit: tpPrice,
-        totpCode: needsTrade2FA ? tradeTotpCode.trim() : undefined,
-        emailConfirmed,
-      });
-    } catch (err) {
-      setSubmitting(false);
-      setSubmitError(
-        err instanceof Error ? err.message : 'Trade security verification failed.'
-      );
-      return;
-    }
+    await new Promise((r) => setTimeout(r, 350));
 
     const res = placeOrder({
       side: formValues.side,
@@ -259,8 +225,6 @@ export function PlaceOrderModal({
     }
 
     reset();
-    setTradeTotpCode('');
-    setEmailConfirmed(false);
     setStep(0);
     onOpenChange(false);
   };
@@ -545,12 +509,6 @@ export function PlaceOrderModal({
                   {tpPrice ? `$${formatPrice(tpPrice)}` : '—'}
                 </span>
               </div>
-              <div className="flex justify-between py-1 border-b border-slate-200 dark:border-[#242424]">
-                <span className="text-slate-500">Order Notional</span>
-                <span className="font-mono tabular-nums font-semibold">
-                  {formatCurrency(notionalUsd)}
-                </span>
-              </div>
               <div className="flex justify-between py-1">
                 <span className="text-slate-500">FTMO Compliance</span>
                 <span
@@ -571,41 +529,6 @@ export function PlaceOrderModal({
                 </span>
               </div>
             </div>
-
-            {notionalUsd > 1000 && (
-              <div className="rounded-xl border border-amber-500/30 bg-amber-500/8 p-3 space-y-2.5 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-amber-700 dark:text-amber-300">
-                    High-Value Trade Safeguard (&gt; $1,000)
-                  </span>
-                  <span className="font-mono text-[11px] text-slate-500">
-                    {needsTrade2FA ? '2FA Required' : 'Audit Logged'}
-                  </span>
-                </div>
-                {needsTrade2FA && (
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={6}
-                    placeholder="Enter 6-digit 2FA code"
-                    value={tradeTotpCode}
-                    onChange={(e) =>
-                      setTradeTotpCode(e.target.value.replace(/\D/g, '').slice(0, 6))
-                    }
-                    className="w-full rounded-lg border border-slate-200 dark:border-[#2a2a2a] bg-white dark:bg-[#0B0E12] px-3 py-1.5 font-mono text-xs text-slate-900 dark:text-slate-100 focus:border-[#FFD700] focus:outline-none"
-                  />
-                )}
-                <label className="flex items-center gap-2 text-[11px] text-slate-600 dark:text-slate-300 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={emailConfirmed}
-                    onChange={(e) => setEmailConfirmed(e.target.checked)}
-                    className="rounded border-slate-300 accent-[#FFD700]"
-                  />
-                  <span>Dispatch optional execution confirmation receipt via email</span>
-                </label>
-              </div>
-            )}
           </div>
         )}
 

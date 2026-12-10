@@ -34,7 +34,6 @@ export type NavRoute =
   | 'courses'
   | 'merch'
   | 'indicators'
-  | 'docs'
   | 'login'
   | 'register'
   | 'forgot-password'

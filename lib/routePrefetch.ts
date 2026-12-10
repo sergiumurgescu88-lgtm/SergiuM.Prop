@@ -70,7 +70,6 @@ export const ROUTE_CHUNK_PRELOADERS: Partial<Record<NavRoute, Array<() => Promis
   courses: [() => import('@/components/monetization/CoursesView')],
   merch: [() => import('@/components/monetization/MerchView')],
   indicators: [() => import('@/components/monetization/IndicatorsView')],
-  docs: [() => import('@/components/docs/DocumentationView')],
   login: [() => import('@/components/auth/LoginView')],
   register: [() => import('@/components/auth/RegisterView')],
   'forgot-password': [() => import('@/components/auth/ForgotPasswordView')],

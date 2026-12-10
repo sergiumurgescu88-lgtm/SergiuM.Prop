@@ -8,11 +8,6 @@ import type {
   Timeframe,
 } from '@/types/trading';
 import { createInitialQuote } from '@/lib/market-engine';
-import {
-  decryptSecret,
-  encryptSecret,
-  type EncryptedBlob,
-} from '@/lib/cryptoVault';
 
 export type CTraderEnv = 'demo' | 'live';
 
@@ -117,17 +112,8 @@ interface RawTrendbar {
   utcTimestampInMinutes?: number | string;
 }
 
-interface EncryptedCTraderCredentials {
-  clientId: string;
-  clientSecretEncrypted: EncryptedBlob;
-  accessTokenEncrypted: EncryptedBlob;
-  refreshTokenEncrypted?: EncryptedBlob;
-  accountId: number;
-  env: CTraderEnv;
-}
-
 class CTraderOpenApiManager {
-  private credentials: EncryptedCTraderCredentials | null = null;
+  private credentials: CTraderCredentialsInput | null = null;
   private ws: WebSocket | null = null;
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
@@ -269,13 +255,7 @@ class CTraderOpenApiManager {
 
   public async connect(input: CTraderCredentialsInput): Promise<CTraderStatus> {
     this.credentials = {
-      clientId: input.clientId,
-      clientSecretEncrypted: encryptSecret(input.clientSecret),
-      accessTokenEncrypted: encryptSecret(input.accessToken),
-      refreshTokenEncrypted: input.refreshToken
-        ? encryptSecret(input.refreshToken)
-        : undefined,
-      accountId: input.accountId,
+      ...input,
       env: input.env === 'live' ? 'live' : 'demo',
     };
     this.manualClose = false;
@@ -441,7 +421,7 @@ class CTraderOpenApiManager {
     // 1. Application Auth
     await this.sendRpc(PAYLOAD_TYPE.APPLICATION_AUTH_REQ, {
       clientId: this.credentials.clientId,
-      clientSecret: decryptSecret(this.credentials.clientSecretEncrypted),
+      clientSecret: this.credentials.clientSecret,
     });
     this.appAuthenticated = true;
 
@@ -449,14 +429,14 @@ class CTraderOpenApiManager {
     try {
       await this.sendRpc(PAYLOAD_TYPE.ACCOUNT_AUTH_REQ, {
         ctidTraderAccountId: this.credentials.accountId,
-        accessToken: decryptSecret(this.credentials.accessTokenEncrypted),
+        accessToken: this.credentials.accessToken,
       });
     } catch (err) {
-      if (this.credentials.refreshTokenEncrypted) {
+      if (this.credentials.refreshToken) {
         await this.refreshAccessToken();
         await this.sendRpc(PAYLOAD_TYPE.ACCOUNT_AUTH_REQ, {
           ctidTraderAccountId: this.credentials.accountId,
-          accessToken: decryptSecret(this.credentials.accessTokenEncrypted),
+          accessToken: this.credentials.accessToken,
         });
       } else {
         throw err;
@@ -519,28 +499,26 @@ class CTraderOpenApiManager {
   }
 
   private async refreshAccessToken(): Promise<void> {
-    if (!this.credentials?.refreshTokenEncrypted) {
+    if (!this.credentials?.refreshToken) {
       throw new Error('Missing cTrader refresh token.');
     }
 
-    const currentRefreshToken = decryptSecret(this.credentials.refreshTokenEncrypted);
-
     try {
       const res = await this.sendRpc(PAYLOAD_TYPE.REFRESH_TOKEN_REQ, {
-        refreshToken: currentRefreshToken,
+        refreshToken: this.credentials.refreshToken,
       });
       if (typeof res['accessToken'] === 'string' && res['accessToken']) {
-        this.credentials.accessTokenEncrypted = encryptSecret(res['accessToken']);
+        this.credentials.accessToken = res['accessToken'];
       }
       if (typeof res['refreshToken'] === 'string' && res['refreshToken']) {
-        this.credentials.refreshTokenEncrypted = encryptSecret(res['refreshToken']);
+        this.credentials.refreshToken = res['refreshToken'];
       }
     } catch {
       const params = new URLSearchParams({
         grant_type: 'refresh_token',
-        refresh_token: currentRefreshToken,
+        refresh_token: this.credentials.refreshToken,
         client_id: this.credentials.clientId,
-        client_secret: decryptSecret(this.credentials.clientSecretEncrypted),
+        client_secret: this.credentials.clientSecret,
       });
       const resp = await fetch(`https://openapi.ctrader.com/apps/token?${params.toString()}`);
       if (!resp.ok) {
@@ -557,9 +535,9 @@ class CTraderOpenApiManager {
       if (!nextAccess) {
         throw new Error('cTrader token refresh response missing access token.');
       }
-      this.credentials.accessTokenEncrypted = encryptSecret(nextAccess);
+      this.credentials.accessToken = nextAccess;
       if (nextRefresh) {
-        this.credentials.refreshTokenEncrypted = encryptSecret(nextRefresh);
+        this.credentials.refreshToken = nextRefresh;
       }
     }
   }

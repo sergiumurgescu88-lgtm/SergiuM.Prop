@@ -249,10 +249,6 @@ const MerchView = lazyNamed(
   () => import('@/components/monetization/MerchView'),
   'MerchView'
 );
-const DocumentationView = lazyNamed(
-  () => import('@/components/docs/DocumentationView'),
-  'DocumentationView'
-);
 
 const LoginView = lazyNamed<{
   onSuccess?: () => void;
@@ -750,12 +746,6 @@ export function DashboardOverview({ routeOverride }: DashboardOverviewProps) {
       {activeRoute === 'indicators' && (
         <Suspense fallback={<PanelSkeleton height={460} />}>
           <IndicatorsView />
-        </Suspense>
-      )}
-
-      {activeRoute === 'docs' && (
-        <Suspense fallback={<PanelSkeleton height={580} />}>
-          <DocumentationView />
         </Suspense>
       )}
 

@@ -115,50 +115,40 @@ const ENV_API_URL =
 const IS_DEMO_FALLBACK_ENV =
   !ENV_API_URL || ENV_API_URL.includes('example-bullion-feed.com');
 
-const CSRF_COOKIE_NAME = 'aurum_csrf_token';
+const TOKEN_STORAGE_KEY = 'aurumdesk_access_token';
+const REFRESH_STORAGE_KEY = 'aurumdesk_refresh_token';
 const MAX_RETRY_ATTEMPTS = 3;
 const BASE_BACKOFF_MS = 400;
 
-let inMemoryAccessToken: string | null = null;
-
-// Purge any legacy client-stored token keys from earlier builds
-if (typeof window !== 'undefined') {
+function getAccessToken(): string | null {
+  if (typeof window === 'undefined') return null;
   try {
-    window.localStorage.removeItem('aurumdesk_access_token');
-    window.localStorage.removeItem('aurumdesk_refresh_token');
+    return window.localStorage.getItem(TOKEN_STORAGE_KEY);
   } catch {
-    // Ignore restricted storage errors
+    return null;
   }
 }
 
-export function setInMemoryAccessToken(token: string | null): void {
-  inMemoryAccessToken = token;
+function setAccessToken(token: string | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (token) {
+      window.localStorage.setItem(TOKEN_STORAGE_KEY, token);
+    } else {
+      window.localStorage.removeItem(TOKEN_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage access errors in restricted environments
+  }
 }
 
-export function getInMemoryAccessToken(): string | null {
-  return inMemoryAccessToken;
-}
-
-export function getCsrfTokenFromCookie(): string | null {
-  if (typeof document === 'undefined') return null;
-  const match = document.cookie
-    .split('; ')
-    .find((row) => row.startsWith(`${CSRF_COOKIE_NAME}=`));
-  return match ? decodeURIComponent(match.split('=').slice(1).join('=')) : null;
-}
-
-export function buildSecurityHeaders(
-  extra?: Record<string, string>
-): Record<string, string> {
-  const csrf = getCsrfTokenFromCookie();
-  return {
-    'X-Requested-With': 'AurumDeskClient',
-    ...(csrf ? { 'X-CSRF-Token': csrf } : {}),
-    ...(inMemoryAccessToken
-      ? { Authorization: `Bearer ${inMemoryAccessToken}` }
-      : {}),
-    ...extra,
-  };
+function getRefreshToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return window.localStorage.getItem(REFRESH_STORAGE_KEY);
+  } catch {
+    return null;
+  }
 }
 
 function sleep(ms: number): Promise<void> {
@@ -172,7 +162,7 @@ function isRetryableError(error: AxiosError): boolean {
 }
 
 /* ============================================================================
- * Axios Instance & Interceptors (HttpOnly Cookie + In-Memory Token Only)
+ * Axios Instance & Interceptors
  * ============================================================================ */
 
 let refreshPromise: Promise<string | null> | null = null;
@@ -180,18 +170,20 @@ let refreshPromise: Promise<string | null> | null = null;
 async function refreshAccessToken(instance: AxiosInstance): Promise<string | null> {
   if (refreshPromise) return refreshPromise;
 
+  const refreshToken = getRefreshToken();
+  if (!refreshToken) return null;
+
   refreshPromise = (async () => {
     try {
-      const response = await instance.post<{
-        token?: string;
-        data?: { accessToken?: string };
-      }>('/api/v1/auth/refresh', {});
-      const nextToken =
-        response.data?.token ?? response.data?.data?.accessToken ?? null;
-      setInMemoryAccessToken(nextToken);
+      const response = await instance.post<ApiResponse<{ accessToken: string }>>(
+        '/auth/refresh',
+        { refreshToken }
+      );
+      const nextToken = response.data?.data?.accessToken ?? null;
+      setAccessToken(nextToken);
       return nextToken;
     } catch {
-      setInMemoryAccessToken(null);
+      setAccessToken(null);
       return null;
     } finally {
       refreshPromise = null;
@@ -204,25 +196,19 @@ async function refreshAccessToken(instance: AxiosInstance): Promise<string | nul
 export const apiClient: AxiosInstance = axios.create({
   baseURL: ENV_API_URL || undefined,
   timeout: 10_000,
-  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
     Accept: 'application/json',
   },
 });
 
-// Request Interceptor: inject in-memory bearer token, CSRF token, and metadata headers
+// Request Interceptor: inject bearer auth token & request metadata headers
 apiClient.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
-    const token = getInMemoryAccessToken();
+    const token = getAccessToken();
     if (token) {
       config.headers.set('Authorization', `Bearer ${token}`);
     }
-    const csrf = getCsrfTokenFromCookie();
-    if (csrf) {
-      config.headers.set('X-CSRF-Token', csrf);
-    }
-    config.headers.set('X-Requested-With', 'AurumDeskClient');
     config.headers.set('X-Client-Platform', 'AurumDesk-Web');
     if (!config.headers.has('X-Request-ID')) {
       config.headers.set(
@@ -730,10 +716,12 @@ export async function connectCTrader(payload: {
   accountId: number;
   env: 'demo' | 'live';
 }) {
-  const res = await fetch('/api/v1/ctrader/connect', {
+  const res = await fetch('/api/ctrader/connect', {
     method: 'POST',
-    credentials: 'include',
-    headers: buildSecurityHeaders({ 'Content-Type': 'application/json' }),
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Requested-With': 'AurumDeskClient',
+    },
     body: JSON.stringify(payload),
   });
   const body = (await res.json()) as { error?: string; status?: unknown };
@@ -744,10 +732,11 @@ export async function connectCTrader(payload: {
 }
 
 export async function disconnectCTrader() {
-  const res = await fetch('/api/v1/ctrader/disconnect', {
+  const res = await fetch('/api/ctrader/disconnect', {
     method: 'POST',
-    credentials: 'include',
-    headers: buildSecurityHeaders(),
+    headers: {
+      'X-Requested-With': 'AurumDeskClient',
+    },
   });
   if (!res.ok) {
     throw new ApiError('Unable to disconnect cTrader.', res.status);
@@ -789,177 +778,3 @@ export async function submitOrderToDesk(
     orderId: placed.id,
   };
 }
-
-/* ============================================================================
- * Security, 2FA, IP Whitelist, Trade Confirmation & GDPR Compliance API
- * ========================================================================== */
-
-export interface SecurityStatusSnapshot {
-  totpEnabled: boolean;
-  mandatory2faRequired: boolean;
-  ipWhitelist: string[];
-  clientIp: string;
-  auditChainValid: boolean;
-  auditEntryCount: number;
-  authenticated: boolean;
-}
-
-export interface SecurityAuditLogRecord {
-  id: string;
-  sequence: number;
-  timestamp: string;
-  category: 'auth' | 'trade' | 'security' | 'compliance' | 'admin';
-  action: string;
-  actorId: string;
-  ip: string;
-  severity: 'info' | 'warn' | 'critical';
-  metadata?: Record<string, unknown>;
-  prevHash: string;
-  hash: string;
-}
-
-export async function fetchSecurityStatus(): Promise<SecurityStatusSnapshot> {
-  const res = await fetch('/api/v1/security/status', {
-    credentials: 'include',
-    headers: buildSecurityHeaders(),
-  });
-  if (!res.ok) {
-    throw new ApiError('Unable to read security status.', res.status);
-  }
-  return res.json();
-}
-
-export async function fetchSecurityLogs(limit = 30): Promise<{
-  logs: SecurityAuditLogRecord[];
-  chainValid: boolean;
-}> {
-  const res = await fetch(`/api/v1/security/logs?limit=${limit}`, {
-    credentials: 'include',
-    headers: buildSecurityHeaders(),
-  });
-  if (!res.ok) {
-    throw new ApiError('Unable to load security audit logs.', res.status);
-  }
-  return res.json();
-}
-
-export async function setupTwoFactorAuth(): Promise<{
-  secret: string;
-  otpauthUri: string;
-}> {
-  const res = await fetch('/api/v1/auth/2fa/setup', {
-    method: 'POST',
-    credentials: 'include',
-    headers: buildSecurityHeaders({ 'Content-Type': 'application/json' }),
-  });
-  const body = (await res.json()) as {
-    secret?: string;
-    otpauthUri?: string;
-    error?: string;
-  };
-  if (!res.ok || !body.secret || !body.otpauthUri) {
-    throw new ApiError(body.error || 'Unable to start 2FA setup.', res.status);
-  }
-  return { secret: body.secret, otpauthUri: body.otpauthUri };
-}
-
-export async function verifyTwoFactorSetup(code: string): Promise<{ user: unknown }> {
-  const res = await fetch('/api/v1/auth/2fa/verify', {
-    method: 'POST',
-    credentials: 'include',
-    headers: buildSecurityHeaders({ 'Content-Type': 'application/json' }),
-    body: JSON.stringify({ code }),
-  });
-  const body = (await res.json()) as { user?: unknown; error?: string };
-  if (!res.ok) {
-    throw new ApiError(body.error || 'Invalid 2FA verification code.', res.status);
-  }
-  return { user: body.user };
-}
-
-export async function updateTradingIpWhitelist(ips: string[]): Promise<{
-  ipWhitelist: string[];
-}> {
-  const res = await fetch('/api/v1/security/ip-whitelist', {
-    method: 'PUT',
-    credentials: 'include',
-    headers: buildSecurityHeaders({ 'Content-Type': 'application/json' }),
-    body: JSON.stringify({ ips }),
-  });
-  const body = (await res.json()) as { ipWhitelist?: string[]; error?: string };
-  if (!res.ok || !body.ipWhitelist) {
-    throw new ApiError(body.error || 'Unable to update IP whitelist.', res.status);
-  }
-  return { ipWhitelist: body.ipWhitelist };
-}
-
-export async function submitVerifiedOrder(payload: {
-  symbol: string;
-  side: 'BUY' | 'SELL';
-  type: 'MARKET' | 'LIMIT' | 'STOP';
-  volumeLots: number;
-  price: number;
-  stopLoss?: number;
-  takeProfit?: number;
-  totpCode?: string;
-  emailConfirmed?: boolean;
-}) {
-  const res = await fetch('/api/v1/trading/orders', {
-    method: 'POST',
-    credentials: 'include',
-    headers: buildSecurityHeaders({ 'Content-Type': 'application/json' }),
-    body: JSON.stringify(payload),
-  });
-  const body = (await res.json()) as {
-    ok?: boolean;
-    requires2FA?: boolean;
-    auditId?: string;
-    notionalUsd?: number;
-    error?: string;
-  };
-  if (!res.ok) {
-    throw new ApiError(body.error || 'Order verification failed.', res.status, 'TRADE_SECURITY', body);
-  }
-  return body;
-}
-
-export async function exportGdprData(): Promise<Record<string, unknown>> {
-  const res = await fetch('/api/v1/compliance/export', {
-    credentials: 'include',
-    headers: buildSecurityHeaders(),
-  });
-  const body = (await res.json()) as Record<string, unknown> & { error?: string };
-  if (!res.ok) {
-    throw new ApiError(body.error || 'Unable to export account data.', res.status);
-  }
-  return body;
-}
-
-export async function deleteGdprAccount(confirmation: string): Promise<{ ok: boolean }> {
-  const res = await fetch('/api/v1/compliance/account', {
-    method: 'DELETE',
-    credentials: 'include',
-    headers: buildSecurityHeaders({ 'Content-Type': 'application/json' }),
-    body: JSON.stringify({ confirmation }),
-  });
-  const body = (await res.json()) as { ok?: boolean; error?: string };
-  if (!res.ok) {
-    throw new ApiError(body.error || 'Unable to delete account.', res.status);
-  }
-  return { ok: true };
-}
-
-export async function saveGdprConsent(payload: {
-  analytics: boolean;
-  preferences: boolean;
-}): Promise<void> {
-  await fetch('/api/v1/compliance/consent', {
-    method: 'POST',
-    credentials: 'include',
-    headers: buildSecurityHeaders({ 'Content-Type': 'application/json' }),
-    body: JSON.stringify(payload),
-  }).catch(() => {
-    // Non-blocking consent sync
-  });
-}
-

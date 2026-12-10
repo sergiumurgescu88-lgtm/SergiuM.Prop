@@ -79,7 +79,6 @@ const ROUTE_LABELS: Record<NavRoute, string> = {
   courses: 'Trading Courses',
   merch: 'Merch Store',
   indicators: 'Premium Indicators',
-  docs: 'Documentation',
   login: 'Sign In',
   register: 'Create Account',
   'forgot-password': 'Reset Password',

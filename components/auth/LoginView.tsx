@@ -23,8 +23,6 @@ export function LoginView({
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [needs2FA, setNeeds2FA] = useState(false);
-  const [totpCode, setTotpCode] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [oauthBusy, setOauthBusy] = useState<'google' | 'github' | null>(null);
@@ -41,7 +39,7 @@ export function LoginView({
 
   useEffect(() => {
     let active = true;
-    fetch('/api/v1/auth/bootstrap-status', { credentials: 'include' })
+    fetch('/api/auth/bootstrap-status', { credentials: 'include' })
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { adminClaimed?: boolean; passcodeRequired?: boolean } | null) => {
         if (!active || !data) return;
@@ -61,15 +59,7 @@ export function LoginView({
     setError(null);
     setLoading(true);
     try {
-      const result = await login(
-        email,
-        password,
-        needs2FA ? totpCode.trim() : undefined
-      );
-      if (result.requires2FA) {
-        setNeeds2FA(true);
-        return;
-      }
+      await login(email, password);
       onSuccess?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Sign in failed.');
@@ -132,106 +122,66 @@ export function LoginView({
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {!needs2FA ? (
-            <>
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="login-email"
-                  className="text-xs font-medium text-slate-700 dark:text-slate-300"
-                >
-                  Email Address
-                </label>
-                <Input
-                  id="login-email"
-                  type="email"
-                  required
-                  autoComplete="email"
-                  placeholder="trader@aurumdesk.io"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  leftIcon={<Mail className="h-3.5 w-3.5" aria-hidden="true" />}
-                />
-              </div>
+          <div className="space-y-1.5">
+            <label
+              htmlFor="login-email"
+              className="text-xs font-medium text-slate-700 dark:text-slate-300"
+            >
+              Email Address
+            </label>
+            <Input
+              id="login-email"
+              type="email"
+              required
+              autoComplete="email"
+              placeholder="trader@aurumdesk.io"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              leftIcon={<Mail className="h-3.5 w-3.5" aria-hidden="true" />}
+            />
+          </div>
 
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <label
-                    htmlFor="login-password"
-                    className="text-xs font-medium text-slate-700 dark:text-slate-300"
-                  >
-                    Password
-                  </label>
-                  <button
-                    type="button"
-                    onClick={onNavigateForgot}
-                    className="text-[11px] font-medium text-[#B45309] dark:text-[#FFD700] hover:underline"
-                  >
-                    Forgot password?
-                  </button>
-                </div>
-                <div className="relative">
-                  <Input
-                    id="login-password"
-                    type={showPassword ? 'text' : 'password'}
-                    required
-                    autoComplete="current-password"
-                    placeholder="••••••••"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    leftIcon={<Lock className="h-3.5 w-3.5" aria-hidden="true" />}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((v) => !v)}
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
-                  >
-                    {showPassword ? (
-                      <EyeOff className="h-3.5 w-3.5" />
-                    ) : (
-                      <Eye className="h-3.5 w-3.5" />
-                    )}
-                  </button>
-                </div>
-              </div>
-            </>
-          ) : (
-            <div className="space-y-2.5">
-              <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
-                Two-factor authentication is active on <strong>{email}</strong>. Enter your 6-digit authenticator code to continue.
-              </div>
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
               <label
-                htmlFor="login-totp"
-                className="block text-xs font-medium text-slate-700 dark:text-slate-300"
+                htmlFor="login-password"
+                className="text-xs font-medium text-slate-700 dark:text-slate-300"
               >
-                6-Digit 2FA Code
+                Password
               </label>
+              <button
+                type="button"
+                onClick={onNavigateForgot}
+                className="text-[11px] font-medium text-[#B45309] dark:text-[#FFD700] hover:underline"
+              >
+                Forgot password?
+              </button>
+            </div>
+            <div className="relative">
               <Input
-                id="login-totp"
-                type="text"
-                inputMode="numeric"
-                pattern="[0-9]{6}"
-                maxLength={6}
+                id="login-password"
+                type={showPassword ? 'text' : 'password'}
                 required
-                autoFocus
-                placeholder="123456"
-                value={totpCode}
-                onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                leftIcon={<ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />}
+                autoComplete="current-password"
+                placeholder="••••••••"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                leftIcon={<Lock className="h-3.5 w-3.5" aria-hidden="true" />}
               />
               <button
                 type="button"
-                onClick={() => {
-                  setNeeds2FA(false);
-                  setTotpCode('');
-                  setError(null);
-                }}
-                className="text-[11px] text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
               >
-                Use another account
+                {showPassword ? (
+                  <EyeOff className="h-3.5 w-3.5" />
+                ) : (
+                  <Eye className="h-3.5 w-3.5" />
+                )}
               </button>
             </div>
-          )}
+          </div>
 
           <Button
             type="submit"
@@ -239,7 +189,7 @@ export function LoginView({
             className="w-full"
             loading={loading}
           >
-            {needs2FA ? 'Verify 2FA & Sign In' : 'Sign In'}
+            Sign In
           </Button>
         </form>
 

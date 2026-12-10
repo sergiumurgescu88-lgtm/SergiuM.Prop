@@ -2,7 +2,6 @@ import { AppProviders } from '@/components/providers/AppProviders';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { DashboardOverview } from '@/components/dashboard/DashboardOverview';
 import { ObsStreamOverlay } from '@/components/livestream/ObsStreamOverlay';
-import { CookieConsentBanner } from '@/components/ui/CookieConsentBanner';
 import type { NavRoute } from '@/types/trading';
 
 const DIRECT_PATH_ROUTE_MAP: Record<string, NavRoute> = {
@@ -13,8 +12,6 @@ const DIRECT_PATH_ROUTE_MAP: Record<string, NavRoute> = {
   '/courses': 'courses',
   '/merch': 'merch',
   '/indicators': 'indicators',
-  '/docs': 'docs',
-  '/app/docs': 'docs',
   '/billing': 'billing',
   '/checkout': 'checkout',
 };
@@ -48,7 +45,6 @@ export default function App() {
       <DashboardLayout routeOverride={routeOverride}>
         <DashboardOverview routeOverride={routeOverride} />
       </DashboardLayout>
-      <CookieConsentBanner />
     </AppProviders>
   );
 }

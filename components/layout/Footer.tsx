@@ -9,20 +9,20 @@ interface FooterProps {
   onNavigate: (route: NavRoute) => void;
 }
 
-type LegalTopic = 'risk' | 'terms' | 'privacy' | null;
+type LegalTopic = 'risk' | 'execution' | 'privacy' | null;
 
 const LEGAL_COPY: Record<Exclude<LegalTopic, null>, { title: string; body: string }> = {
   risk: {
     title: 'Spot Gold & Leveraged Trading Risk Disclosure',
     body: 'Trading Spot Gold (XAUUSD) and leveraged commodities carries substantial risk of loss and is not suitable for every investor. Price volatility around macroeconomic releases such as FOMC decisions, CPI prints, and Non-Farm Payrolls can widen spreads and affect stop execution. Past performance does not guarantee future returns.',
   },
-  terms: {
-    title: 'Terms of Service & No Financial Advice Disclaimer',
-    body: 'AurumDesk provides real-time market visualization, execution telemetry, and educational analytics solely for informational purposes. Nothing on this platform—including AI chart summaries, trade ideas, or copy-trading metrics—constitutes financial, investment, tax, or legal advice. You remain solely responsible for all trading decisions and orders executed on connected broker accounts.',
+  execution: {
+    title: 'Best Execution & Liquidity Policy',
+    body: 'Orders are routed to aggregated institutional bullion liquidity pools on a T+2 spot settlement basis. Standard contract size is 100 troy ounces per 1.00 lot. Slippage may occur during illiquid rollover hours (21:55–22:05 UTC).',
   },
   privacy: {
-    title: 'Privacy Policy, GDPR Rights & Data Security',
-    body: 'Authentication sessions are protected via short-lived HttpOnly JWT cookies, CSRF verification, and bcrypt hashing (cost 12). Broker API credentials are encrypted using AES-256-GCM. Third-party processors include cTrader Open API, Stripe billing, and optional OAuth providers (Google/GitHub). Under GDPR Articles 17 and 20, you can export your full JSON archive or permanently erase your account at any time under Settings → Security & Compliance.',
+    title: 'Data Privacy & Security Notice',
+    body: 'Session preferences and terminal configurations remain local to your browser unless connected to an authenticated broker API endpoint. Never expose private broker API secrets inside client-side environment variables.',
   },
 };
 
@@ -43,13 +43,6 @@ export function Footer({ onNavigate }: FooterProps) {
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
           <button
             type="button"
-            onClick={() => onNavigate('docs')}
-            className="hover:text-slate-900 dark:hover:text-slate-100 transition-colors"
-          >
-            Documentation
-          </button>
-          <button
-            type="button"
             onClick={() => onNavigate('calendar')}
             className="hover:text-slate-900 dark:hover:text-slate-100 transition-colors"
           >
@@ -64,26 +57,17 @@ export function Footer({ onNavigate }: FooterProps) {
           </button>
           <button
             type="button"
-            onClick={() => setLegalTopic('terms')}
+            onClick={() => setLegalTopic('execution')}
             className="hover:text-slate-900 dark:hover:text-slate-100 transition-colors"
           >
-            Terms of Service
+            Execution Policy
           </button>
           <button
             type="button"
             onClick={() => setLegalTopic('privacy')}
             className="hover:text-slate-900 dark:hover:text-slate-100 transition-colors"
           >
-            Privacy Policy
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              window.dispatchEvent(new CustomEvent('aurumdesk:open-cookie-consent'))
-            }
-            className="hover:text-slate-900 dark:hover:text-slate-100 transition-colors"
-          >
-            Cookie Preferences
+            Privacy & Terms
           </button>
         </div>
       </div>

@@ -318,12 +318,6 @@ export interface User {
   role: UserRole;
   /** Active subscription plan tier. */
   subscription: SubscriptionTier;
-  /** Email verification status. */
-  verified?: boolean;
-  /** Whether TOTP 2FA is active on this account. */
-  totpEnabled?: boolean;
-  /** Whether 2FA is mandatory for this user role (trader/admin). */
-  mandatory2faRequired?: boolean;
   /** Timestamp or ISO-8601 date string of account registration. */
   createdAt: number | string;
 }

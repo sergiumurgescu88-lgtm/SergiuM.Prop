@@ -11,7 +11,6 @@ import {
 } from 'react';
 import { useAppStore } from '@/lib/store';
 import { isTrustedOAuthOrigin } from '@/lib/oauthOrigin';
-import { buildSecurityHeaders, setInMemoryAccessToken } from '@/lib/api';
 import type { SubscriptionTier, User } from '@/types';
 
 export interface RegisterPayload {
@@ -40,11 +39,7 @@ export interface AuthContextValue {
   token: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (
-    email: string,
-    password: string,
-    totpCode?: string
-  ) => Promise<{ requires2FA?: boolean }>;
+  login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   register: (
     userData: RegisterPayload
@@ -74,16 +69,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const refreshToken = useCallback(async () => {
-    const res = await fetch('/api/v1/auth/refresh', {
+    const res = await fetch('/api/auth/refresh', {
       method: 'POST',
       credentials: 'include',
-      headers: buildSecurityHeaders({ 'Content-Type': 'application/json' }),
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Requested-With': 'AurumDeskClient',
+      },
     });
 
     if (!res.ok) {
       setUser(null);
       setToken(null);
-      setInMemoryAccessToken(null);
       setStoreUser(null);
       clearRefreshTimer();
       throw new Error('Session expired');
@@ -96,7 +93,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
     setUser(data.user);
     setToken(data.token);
-    setInMemoryAccessToken(data.token);
     setStoreUser(data.user);
 
     clearRefreshTimer();
@@ -112,7 +108,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     (nextUser: User, nextToken: string, expiresIn = 900) => {
       setUser(nextUser);
       setToken(nextToken);
-      setInMemoryAccessToken(nextToken);
       setStoreUser(nextUser);
 
       clearRefreshTimer();
@@ -136,7 +131,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (mounted) {
           setUser(null);
           setToken(null);
-          setInMemoryAccessToken(null);
         }
       } finally {
         if (mounted) setIsLoading(false);
@@ -150,49 +144,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [refreshToken, clearRefreshTimer]);
 
   const login = useCallback(
-    async (
-      email: string,
-      password: string,
-      totpCode?: string
-    ): Promise<{ requires2FA?: boolean }> => {
-      const res = await fetch('/api/v1/auth/login', {
+    async (email: string, password: string) => {
+      const res = await fetch('/api/auth/login', {
         method: 'POST',
         credentials: 'include',
-        headers: buildSecurityHeaders({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify({
-          email,
-          password,
-          ...(totpCode ? { totpCode } : {}),
-        }),
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'AurumDeskClient',
+        },
+        body: JSON.stringify({ email, password }),
       });
 
       const data = (await res.json()) as {
-        requires2FA?: boolean;
         user?: User;
         token?: string;
         expiresIn?: number;
         error?: string;
       };
 
-      if (res.ok && data.requires2FA) {
-        return { requires2FA: true };
-      }
-
       if (!res.ok || !data.user || !data.token) {
         throw new Error(data.error || 'Invalid email or password.');
       }
 
       applyAuthSession(data.user, data.token, data.expiresIn ?? 900);
-      return { requires2FA: false };
     },
     [applyAuthSession]
   );
 
   const register = useCallback(async (userData: RegisterPayload) => {
-    const res = await fetch('/api/v1/auth/register', {
+    const res = await fetch('/api/auth/register', {
       method: 'POST',
       credentials: 'include',
-      headers: buildSecurityHeaders({ 'Content-Type': 'application/json' }),
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Requested-With': 'AurumDeskClient',
+      },
       body: JSON.stringify(userData),
     });
 
@@ -214,10 +200,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const verifyEmail = useCallback(
     async (email: string, code: string) => {
-      const res = await fetch('/api/v1/auth/verify-email', {
+      const res = await fetch('/api/auth/verify-email', {
         method: 'POST',
         credentials: 'include',
-        headers: buildSecurityHeaders({ 'Content-Type': 'application/json' }),
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'AurumDeskClient',
+        },
         body: JSON.stringify({ email, code }),
       });
 
@@ -240,15 +229,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(async () => {
     clearRefreshTimer();
     try {
-      await fetch('/api/v1/auth/logout', {
+      await fetch('/api/auth/logout', {
         method: 'POST',
         credentials: 'include',
-        headers: buildSecurityHeaders({ 'Content-Type': 'application/json' }),
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'AurumDeskClient',
+        },
       });
     } finally {
       setUser(null);
       setToken(null);
-      setInMemoryAccessToken(null);
       setStoreUser(null);
     }
   }, [clearRefreshTimer, setStoreUser]);
@@ -256,13 +247,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const updateUser = useCallback(
     async (userData: UpdateUserPayload) => {
       if (!token) throw new Error('Not authenticated.');
-      const res = await fetch('/api/v1/auth/me', {
+      const res = await fetch('/api/auth/me', {
         method: 'PATCH',
         credentials: 'include',
-        headers: buildSecurityHeaders({
+        headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
-        }),
+          'X-Requested-With': 'AurumDeskClient',
+        },
         body: JSON.stringify(userData),
       });
 
@@ -278,10 +270,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const bootstrapAdmin = useCallback(
     async (payload: BootstrapAdminPayload) => {
-      const res = await fetch('/api/v1/auth/bootstrap-admin', {
+      const res = await fetch('/api/auth/bootstrap-admin', {
         method: 'POST',
         credentials: 'include',
-        headers: buildSecurityHeaders({ 'Content-Type': 'application/json' }),
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'AurumDeskClient',
+        },
         body: JSON.stringify(payload),
       });
 
@@ -301,7 +296,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const loginWithOAuth = useCallback(
     async (provider: 'google' | 'github') => {
-      const urlRes = await fetch(`/api/v1/auth/url?provider=${provider}`, {
+      const urlRes = await fetch(`/api/auth/url?provider=${provider}`, {
         credentials: 'include',
       });
       const urlPayload = (await urlRes.json()) as {
@@ -371,7 +366,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (settled) return;
 
           try {
-            const statusRes = await fetch('/api/v1/auth/status', {
+            const statusRes = await fetch('/api/auth/status', {
               credentials: 'include',
             });
             if (statusRes.ok) {

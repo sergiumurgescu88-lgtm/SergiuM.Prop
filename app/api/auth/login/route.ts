@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import {
   ACCESS_TOKEN_COOKIE,
-  AuthError,
   REFRESH_TOKEN_COOKIE,
   authenticateUser,
 } from '@/lib/authServer';
@@ -10,7 +9,6 @@ import {
 const loginSchema = z.object({
   email: z.string().email(),
   password: z.string().min(6),
-  totpCode: z.string().max(12).optional(),
 });
 
 const COOKIE_OPTS = {
@@ -31,20 +29,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const result = await authenticateUser(parsed.data.email, parsed.data.password, {
-      totpCode: parsed.data.totpCode,
-      ip: request.headers.get('x-forwarded-for') ?? '127.0.0.1',
-    });
-
-    if (result.requires2FA) {
-      return NextResponse.json({
-        requires2FA: true,
-        user: result.user,
-      });
-    }
-
+    const result = await authenticateUser(parsed.data.email, parsed.data.password);
     const response = NextResponse.json({
-      requires2FA: false,
       user: result.user,
       token: result.accessToken,
       expiresIn: result.expiresIn,
@@ -60,12 +46,6 @@ export async function POST(request: NextRequest) {
     });
     return response;
   } catch (err) {
-    if (err instanceof AuthError) {
-      return NextResponse.json(
-        { error: err.message, code: err.code },
-        { status: err.statusCode }
-      );
-    }
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'Authentication failed.' },
       { status: 401 }

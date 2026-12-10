@@ -41,7 +41,6 @@
     "lib/**/*.ts",
     "hooks/**/*.ts",
     "types/**/*.ts",
-    "tests/**/*.ts",
     "server.ts",
     ".next/types/**/*.ts"
   ],

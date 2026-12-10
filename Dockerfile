@@ -2,55 +2,50 @@
 
 FROM node:20-alpine AS base
 WORKDIR /app
-ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
 
-# 1. Install all dependencies for build
 FROM base AS deps
-ENV NODE_ENV=development
 RUN apk add --no-cache libc6-compat
-COPY package.json package-lock.json* bun.lock* ./
-RUN if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
+COPY package.json package-lock.json* ./
+RUN npm ci
 
-# 2. Build Vite frontend & bundle Express/WebSocket server
 FROM base AS builder
-ENV NODE_ENV=production
-ARG VITE_APP_ENV=production
-ENV VITE_APP_ENV=$VITE_APP_ENV
+ARG NEXT_PUBLIC_API_URL
+ARG NEXT_PUBLIC_WS_URL
+ARG NEXT_PUBLIC_AUTH_URL
+ARG NEXT_PUBLIC_GA_ID
+ARG NEXT_PUBLIC_ENABLE_COPY_TRADING=true
+ARG NEXT_PUBLIC_ENABLE_AI_CHAT=true
+ARG NEXT_PUBLIC_ENABLE_LIVESTREAM=true
+
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+ENV NEXT_PUBLIC_WS_URL=$NEXT_PUBLIC_WS_URL
+ENV NEXT_PUBLIC_AUTH_URL=$NEXT_PUBLIC_AUTH_URL
+ENV NEXT_PUBLIC_GA_ID=$NEXT_PUBLIC_GA_ID
+ENV NEXT_PUBLIC_ENABLE_COPY_TRADING=$NEXT_PUBLIC_ENABLE_COPY_TRADING
+ENV NEXT_PUBLIC_ENABLE_AI_CHAT=$NEXT_PUBLIC_ENABLE_AI_CHAT
+ENV NEXT_PUBLIC_ENABLE_LIVESTREAM=$NEXT_PUBLIC_ENABLE_LIVESTREAM
+ENV SKIP_ENV_VALIDATION=true
 
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+RUN npx next build
 
-RUN npm run build \
-  && npx esbuild server.ts --bundle --platform=node --format=esm --packages=external --outfile=dist-server/server.mjs
-
-# 3. Install production-only dependencies for minimal image footprint
-FROM base AS prod-deps
-RUN apk add --no-cache libc6-compat
-COPY package.json package-lock.json* ./
-RUN if [ -f package-lock.json ]; then npm ci --omit=dev; else npm install --omit=dev --no-audit --no-fund; fi
-
-# 4. Minimal hardened production runtime image
-FROM node:20-alpine AS runner
-WORKDIR /app
+FROM base AS runner
 ENV NODE_ENV=production
 ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
 
-RUN apk add --no-cache wget postgresql-client \
-  && addgroup --system --gid 1001 nodejs \
-  && adduser --system --uid 1001 aurumdesk
+RUN addgroup --system --gid 1001 nodejs \
+  && adduser --system --uid 1001 nextjs
 
-COPY --from=prod-deps --chown=aurumdesk:nodejs /app/node_modules ./node_modules
-COPY --from=builder --chown=aurumdesk:nodejs /app/package.json ./package.json
-COPY --from=builder --chown=aurumdesk:nodejs /app/dist ./dist
-COPY --from=builder --chown=aurumdesk:nodejs /app/dist-server ./dist-server
-COPY --from=builder --chown=aurumdesk:nodejs /app/public ./public
-COPY --from=builder --chown=aurumdesk:nodejs /app/prisma ./prisma
+COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
+COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 
-USER aurumdesk
+USER nextjs
 EXPOSE 3000
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-  CMD wget -qO- http://127.0.0.1:3000/api/v1/security/status || exit 1
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+  CMD wget -qO- http://127.0.0.1:3000/ || exit 1
 
-CMD ["node", "dist-server/server.mjs"]
+CMD ["node", "server.js"]

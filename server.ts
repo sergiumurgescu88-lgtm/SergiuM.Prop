@@ -9,12 +9,9 @@ import { createServer as createViteServer } from 'vite';
 import { z } from 'zod';
 import {
   ACCESS_TOKEN_COOKIE,
-  AuthError,
   REFRESH_TOKEN_COOKIE,
   authenticateUser,
   bootstrapAdminAccount,
-  deleteUserAccount,
-  enableUser2FA,
   findUserById,
   hasClaimedAdmin,
   isEnvAdminPasscodeConfigured,
@@ -27,11 +24,9 @@ import {
   rotateRefreshSession,
   sanitizeUser,
   setUserRoleById,
-  setupUser2FA,
   updateUserAccount,
   upsertOAuthUser,
   verifyAccessToken,
-  verifyUser2FACode,
   verifyUserEmail,
 } from './lib/authServer.ts';
 import {
@@ -196,33 +191,9 @@ import type { Timeframe } from './types/trading.ts';
 import { ctraderManager } from './lib/ctrader.ts';
 import { generateHistoricalCandles } from './lib/market-engine.ts';
 import { compressionMiddleware } from './lib/compressionMiddleware.ts';
-import {
-  CSRF_COOKIE_NAME,
-  apiRateLimitMiddleware,
-  apiVersionRewriteMiddleware,
-  authRateLimitMiddleware,
-  corsAllowlistMiddleware,
-  csrfCookieEmitterMiddleware,
-  getClientIpFromRequest,
-  isTrustedCorsOrigin,
-  sanitizeRequestMiddleware,
-  securityHeadersMiddleware,
-} from './lib/securityMiddleware.ts';
-import {
-  getSecurityLogs,
-  getUserIpWhitelist,
-  isIpAllowedForTrading,
-  recordSecurityAudit,
-  saveCookieConsent,
-  setUserIpWhitelist,
-  verifyAuditChain,
-} from './lib/securityStore.ts';
 
 const app = express();
 app.set('trust proxy', 1);
-app.use(securityHeadersMiddleware);
-app.use(apiVersionRewriteMiddleware);
-app.use(corsAllowlistMiddleware);
 app.use(compressionMiddleware);
 
 // HTTP cache policy by resource class
@@ -284,26 +255,11 @@ app.post(
 
 app.use(express.json({ limit: '10mb' }));
 app.use(cookieParser());
-app.use(csrfCookieEmitterMiddleware);
-app.use(sanitizeRequestMiddleware);
-app.use(
-  apiRateLimitMiddleware((req) => {
-    const authHeader = req.headers.authorization;
-    const bearer = authHeader?.startsWith('Bearer ')
-      ? authHeader.slice(7).trim()
-      : undefined;
-    const cookieToken = req.cookies?.[ACCESS_TOKEN_COOKIE] as string | undefined;
-    const tok = bearer || cookieToken;
-    if (!tok) return null;
-    return verifyAccessToken(tok)?.sub ?? null;
-  })
-);
 
 const BASE_COOKIE_OPTIONS = {
   httpOnly: true,
   secure: true,
   sameSite: 'none' as const,
-  partitioned: true,
   path: '/',
 };
 
@@ -311,7 +267,6 @@ const STATE_COOKIE_OPTIONS = {
   httpOnly: true,
   secure: true,
   sameSite: 'none' as const,
-  partitioned: true,
   path: '/auth/callback',
 };
 
@@ -322,30 +277,11 @@ function isMutationOriginAllowed(req: Request): boolean {
       ? req.headers['x-forwarded-host']
       : undefined) || req.headers.host;
 
-  if (origin && !isTrustedCorsOrigin(origin, req) && !isAllowedRequestOrigin(origin, fwdHost)) {
-    return false;
-  }
-
-  const csrfCookie = req.cookies?.[CSRF_COOKIE_NAME] as string | undefined;
-  const csrfHeader =
-    typeof req.headers['x-csrf-token'] === 'string'
-      ? req.headers['x-csrf-token'].trim()
-      : undefined;
-
-  if (csrfCookie && csrfHeader) {
-    const a = Buffer.from(csrfCookie, 'utf8');
-    const b = Buffer.from(csrfHeader, 'utf8');
-    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
-      return false;
-    }
-    return true;
-  }
-
   if (!origin) {
-    return req.headers['x-requested-with'] === 'AurumDeskClient' || Boolean(csrfHeader);
+    // Allow server-to-server / same-origin non-browser requests only if X-Requested-With is explicitly set
+    return req.headers['x-requested-with'] === 'AurumDeskClient';
   }
-
-  return req.headers['x-requested-with'] === 'AurumDeskClient' || Boolean(csrfHeader);
+  return isAllowedRequestOrigin(origin, fwdHost);
 }
 
 function getAuthenticatedUser(req: Request) {
@@ -390,10 +326,9 @@ function clearAuthCookies(res: Response): void {
 const loginSchema = z.object({
   email: z.string().email(),
   password: z.string().min(6),
-  totpCode: z.string().max(12).optional(),
 });
 
-app.post('/api/auth/login', authRateLimitMiddleware, async (req, res) => {
+app.post('/api/auth/login', async (req, res) => {
   try {
     const parsed = loginSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -401,38 +336,14 @@ app.post('/api/auth/login', authRateLimitMiddleware, async (req, res) => {
       return;
     }
 
-    const result = await authenticateUser(parsed.data.email, parsed.data.password, {
-      totpCode: parsed.data.totpCode,
-      ip: getClientIpFromRequest(req),
-    });
-
-    if (result.requires2FA) {
-      res.json({
-        requires2FA: true,
-        user: result.user,
-      });
-      return;
-    }
-
+    const result = await authenticateUser(parsed.data.email, parsed.data.password);
     setAuthCookies(res, result.accessToken, result.refreshToken);
     res.json({
-      requires2FA: false,
       user: result.user,
       token: result.accessToken,
       expiresIn: result.expiresIn,
     });
   } catch (err) {
-    if (err instanceof AuthError) {
-      if (err.retryAfterSeconds) {
-        res.setHeader('Retry-After', String(err.retryAfterSeconds));
-      }
-      res.status(err.statusCode).json({
-        error: err.message,
-        code: err.code,
-        retryAfterSeconds: err.retryAfterSeconds,
-      });
-      return;
-    }
     res.status(401).json({
       error: err instanceof Error ? err.message : 'Authentication failed.',
     });
@@ -447,7 +358,7 @@ const registerSchema = z.object({
   subscription: z.enum(['free', 'pro', 'elite']).default('free'),
 });
 
-app.post('/api/auth/register', authRateLimitMiddleware, async (req, res) => {
+app.post('/api/auth/register', async (req, res) => {
   try {
     const parsed = registerSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -464,8 +375,7 @@ app.post('/api/auth/register', authRateLimitMiddleware, async (req, res) => {
       verificationCodePreview: result.verificationCodePreview,
     });
   } catch (err) {
-    const statusCode = err instanceof AuthError ? err.statusCode : 409;
-    res.status(statusCode).json({
+    res.status(409).json({
       error: err instanceof Error ? err.message : 'Registration failed.',
     });
   }
@@ -476,7 +386,7 @@ const verifySchema = z.object({
   code: z.string().min(4).max(10),
 });
 
-app.post('/api/auth/verify-email', authRateLimitMiddleware, (req, res) => {
+app.post('/api/auth/verify-email', (req, res) => {
   try {
     const parsed = verifySchema.safeParse(req.body);
     if (!parsed.success) {
@@ -542,7 +452,7 @@ app.post('/api/auth/logout', (req, res) => {
   res.json({ ok: true });
 });
 
-app.post('/api/auth/forgot-password', authRateLimitMiddleware, (req, res) => {
+app.post('/api/auth/forgot-password', (req, res) => {
   const email = typeof req.body?.email === 'string' ? req.body.email : '';
   if (!email.includes('@')) {
     res.status(400).json({ error: 'Please enter a valid email address.' });
@@ -556,7 +466,7 @@ app.post('/api/auth/forgot-password', authRateLimitMiddleware, (req, res) => {
   });
 });
 
-app.post('/api/auth/reset-password', authRateLimitMiddleware, async (req, res) => {
+app.post('/api/auth/reset-password', async (req, res) => {
   const token = typeof req.body?.token === 'string' ? req.body.token : '';
   const newPassword =
     typeof req.body?.newPassword === 'string' ? req.body.newPassword : '';
@@ -585,7 +495,7 @@ app.get('/api/auth/bootstrap-status', (_req, res) => {
   });
 });
 
-app.post('/api/auth/bootstrap-admin', authRateLimitMiddleware, async (req, res) => {
+app.post('/api/auth/bootstrap-admin', async (req, res) => {
   const schema = z.object({
     email: z.string().email(),
     name: z.string().min(2).max(80),
@@ -612,47 +522,6 @@ app.post('/api/auth/bootstrap-admin', authRateLimitMiddleware, async (req, res) 
   } catch (err) {
     res.status(403).json({
       error: err instanceof Error ? err.message : 'Admin setup denied.',
-    });
-  }
-});
-
-app.post('/api/auth/2fa/setup', (req, res) => {
-  if (!isMutationOriginAllowed(req)) {
-    res.status(403).json({ error: 'Forbidden request origin.' });
-    return;
-  }
-  const user = getAuthenticatedUser(req);
-  if (!user) {
-    res.status(401).json({ error: 'Authentication required to configure 2FA.' });
-    return;
-  }
-  const setup = setupUser2FA(user.id);
-  res.json(setup);
-});
-
-app.post('/api/auth/2fa/verify', (req, res) => {
-  if (!isMutationOriginAllowed(req)) {
-    res.status(403).json({ error: 'Forbidden request origin.' });
-    return;
-  }
-  const user = getAuthenticatedUser(req);
-  if (!user) {
-    res.status(401).json({ error: 'Authentication required to verify 2FA.' });
-    return;
-  }
-  const schema = z.object({ code: z.string().regex(/^\d{6}$/) });
-  const parsed = schema.safeParse(req.body ?? {});
-  if (!parsed.success) {
-    res.status(400).json({ error: 'Enter a valid 6-digit authenticator code.' });
-    return;
-  }
-  try {
-    const updated = enableUser2FA(user.id, parsed.data.code);
-    res.json({ ok: true, user: updated });
-  } catch (err) {
-    const status = err instanceof AuthError ? err.statusCode : 400;
-    res.status(status).json({
-      error: err instanceof Error ? err.message : 'Invalid 2FA verification code.',
     });
   }
 });
@@ -2841,294 +2710,6 @@ app.get('/api/telemetry/vitals', (_req, res) => {
     errorCount: telemetryBuffer.filter((e) => e.kind === 'error').length,
     recent: telemetryBuffer.slice(-20),
   });
-});
-
-/* ============================================================================
- * Trading Security, Audit Log, IP Whitelist & GDPR Compliance (/api/v1/*)
- * ========================================================================== */
-
-const tradeOrderSchema = z.object({
-  symbol: z.string().min(3).max(12).default('XAUUSD'),
-  side: z.enum(['BUY', 'SELL']),
-  type: z.enum(['MARKET', 'LIMIT', 'STOP']),
-  volumeLots: z.number().positive().min(0.01).max(50),
-  price: z.number().positive().max(100_000),
-  stopLoss: z.number().positive().optional(),
-  takeProfit: z.number().positive().optional(),
-  totpCode: z.string().max(12).optional(),
-  emailConfirmed: z.boolean().optional(),
-});
-
-app.post('/api/trading/orders', (req, res) => {
-  if (!isMutationOriginAllowed(req)) {
-    res.status(403).json({ error: 'Forbidden request origin.' });
-    return;
-  }
-
-  const authUser = getAuthenticatedUser(req);
-  const subjectId = authUser?.id ?? 'preview_trader';
-  const clientIp = getClientIpFromRequest(req);
-
-  if (!isIpAllowedForTrading(subjectId, clientIp)) {
-    recordSecurityAudit({
-      category: 'security',
-      action: 'TRADING_IP_BLOCKED',
-      actorId: subjectId,
-      ip: clientIp,
-      severity: 'critical',
-      metadata: { endpoint: '/api/v1/trading/orders' },
-    });
-    res.status(403).json({
-      error: `Trading restricted: IP ${clientIp} is not in your trading IP whitelist.`,
-    });
-    return;
-  }
-
-  const parsed = tradeOrderSchema.safeParse(req.body ?? {});
-  if (!parsed.success) {
-    res.status(400).json({ error: 'Invalid trade order payload.' });
-    return;
-  }
-
-  const notionalUsd = Number(
-    (parsed.data.volumeLots * 100 * parsed.data.price).toFixed(2)
-  );
-
-  // Enforce 2FA challenge on orders > $1,000 when 2FA is active on the account
-  if (notionalUsd > 1000 && authUser?.totpEnabled) {
-    const code = parsed.data.totpCode?.trim();
-    if (!code) {
-      res.status(403).json({
-        requires2FA: true,
-        notionalUsd,
-        error: 'Orders above $1,000 require your 6-digit 2FA verification code.',
-      });
-      return;
-    }
-    if (!verifyUser2FACode(authUser.id, code)) {
-      recordSecurityAudit({
-        category: 'security',
-        action: 'TRADE_2FA_FAILED',
-        actorId: authUser.id,
-        ip: clientIp,
-        severity: 'warn',
-        metadata: { notionalUsd, symbol: parsed.data.symbol },
-      });
-      res.status(403).json({
-        requires2FA: true,
-        error: 'Invalid 2FA code for high-value trade authorization.',
-      });
-      return;
-    }
-  }
-
-  const audit = recordSecurityAudit({
-    category: 'trade',
-    action: 'ORDER_AUTHORIZED',
-    actorId: subjectId,
-    ip: clientIp,
-    severity: notionalUsd >= 50_000 ? 'warn' : 'info',
-    metadata: {
-      symbol: parsed.data.symbol,
-      side: parsed.data.side,
-      type: parsed.data.type,
-      volumeLots: parsed.data.volumeLots,
-      price: parsed.data.price,
-      notionalUsd,
-      twoFactorVerified: Boolean(authUser?.totpEnabled && notionalUsd > 1000),
-      emailConfirmed: Boolean(parsed.data.emailConfirmed),
-    },
-  });
-
-  res.status(201).json({
-    ok: true,
-    auditId: audit.id,
-    auditHash: audit.hash,
-    notionalUsd,
-  });
-});
-
-app.post('/api/trading/positions/:id/close', (req, res) => {
-  if (!isMutationOriginAllowed(req)) {
-    res.status(403).json({ error: 'Forbidden request origin.' });
-    return;
-  }
-
-  const authUser = getAuthenticatedUser(req);
-  const subjectId = authUser?.id ?? 'preview_trader';
-  const clientIp = getClientIpFromRequest(req);
-
-  if (!isIpAllowedForTrading(subjectId, clientIp)) {
-    recordSecurityAudit({
-      category: 'security',
-      action: 'TRADING_IP_BLOCKED',
-      actorId: subjectId,
-      ip: clientIp,
-      severity: 'critical',
-      metadata: { endpoint: '/api/v1/trading/positions/close', positionId: req.params.id },
-    });
-    res.status(403).json({
-      error: `Trading restricted: IP ${clientIp} is not in your trading IP whitelist.`,
-    });
-    return;
-  }
-
-  const audit = recordSecurityAudit({
-    category: 'trade',
-    action: 'POSITION_CLOSED',
-    actorId: subjectId,
-    ip: clientIp,
-    severity: 'info',
-    metadata: { positionId: req.params.id },
-  });
-
-  res.json({ ok: true, auditId: audit.id });
-});
-
-app.get('/api/security/status', (req, res) => {
-  const authUser = getAuthenticatedUser(req);
-  const subjectId = authUser?.id ?? 'preview_trader';
-  const chain = verifyAuditChain();
-  res.json({
-    authenticated: Boolean(authUser),
-    totpEnabled: Boolean(authUser?.totpEnabled),
-    mandatory2faRequired: Boolean(authUser?.mandatory2faRequired ?? true),
-    ipWhitelist: getUserIpWhitelist(subjectId),
-    clientIp: getClientIpFromRequest(req),
-    auditChainValid: chain.valid,
-    auditEntryCount: chain.totalChecked,
-  });
-});
-
-app.get('/api/security/logs', (req, res) => {
-  const authUser = getAuthenticatedUser(req);
-  const limitRaw = Number(req.query['limit'] ?? 30);
-  const limit = Number.isFinite(limitRaw) ? Math.min(100, Math.max(1, limitRaw)) : 30;
-  const isAdmin = authUser?.role === 'admin';
-  const actorFilter = isAdmin ? undefined : authUser?.id ?? 'preview_trader';
-
-  const chain = verifyAuditChain();
-  const logs = getSecurityLogs({
-    actorId: actorFilter,
-    limit,
-  });
-  res.json({ logs, chainValid: chain.valid });
-});
-
-app.put('/api/security/ip-whitelist', (req, res) => {
-  if (!isMutationOriginAllowed(req)) {
-    res.status(403).json({ error: 'Forbidden request origin.' });
-    return;
-  }
-  const authUser = getAuthenticatedUser(req);
-  const subjectId = authUser?.id ?? 'preview_trader';
-  const schema = z.object({
-    ips: z.array(z.string().max(64)).max(30),
-  });
-  const parsed = schema.safeParse(req.body ?? {});
-  if (!parsed.success) {
-    res.status(400).json({ error: 'Invalid IP whitelist format.' });
-    return;
-  }
-
-  const updated = setUserIpWhitelist(subjectId, parsed.data.ips);
-  recordSecurityAudit({
-    category: 'security',
-    action: 'IP_WHITELIST_UPDATED',
-    actorId: subjectId,
-    ip: getClientIpFromRequest(req),
-    severity: 'info',
-    metadata: { count: updated.length },
-  });
-
-  res.json({ ipWhitelist: updated });
-});
-
-app.get('/api/compliance/export', (req, res) => {
-  const authUser = getAuthenticatedUser(req);
-  const subject = resolveBillingSubject(req);
-  const logs = getSecurityLogs({ actorId: subject.userId, limit: 200 });
-
-  recordSecurityAudit({
-    category: 'compliance',
-    action: 'GDPR_DATA_EXPORTED',
-    actorId: subject.userId,
-    ip: getClientIpFromRequest(req),
-    severity: 'info',
-  });
-
-  res.json({
-    exportedAt: new Date().toISOString(),
-    regulation: 'GDPR Article 20 — Right to Data Portability',
-    profile: authUser
-      ? sanitizeUser(authUser)
-      : {
-          id: subject.userId,
-          email: subject.email,
-          name: subject.name,
-          mode: 'preview_session',
-        },
-    security: {
-      ipWhitelist: getUserIpWhitelist(subject.userId),
-      totpEnabled: Boolean(authUser?.totpEnabled),
-    },
-    auditLogs: logs,
-  });
-});
-
-app.delete('/api/compliance/account', (req, res) => {
-  if (!isMutationOriginAllowed(req)) {
-    res.status(403).json({ error: 'Forbidden request origin.' });
-    return;
-  }
-  const authUser = getAuthenticatedUser(req);
-  if (!authUser) {
-    res.status(401).json({
-      error: 'Sign in to an account before requesting permanent GDPR erasure.',
-    });
-    return;
-  }
-
-  const schema = z.object({ confirmation: z.literal('DELETE') });
-  const parsed = schema.safeParse(req.body ?? {});
-  if (!parsed.success) {
-    res.status(400).json({
-      error: 'Type DELETE to confirm permanent account erasure.',
-    });
-    return;
-  }
-
-  const accessToken = req.cookies?.[ACCESS_TOKEN_COOKIE] as string | undefined;
-  const refreshToken = req.cookies?.[REFRESH_TOKEN_COOKIE] as string | undefined;
-  revokeToken(accessToken);
-  revokeToken(refreshToken);
-  deleteUserAccount(authUser.id);
-  clearAuthCookies(res);
-
-  res.json({
-    ok: true,
-    message: 'Your account and personal records have been permanently erased.',
-  });
-});
-
-app.post('/api/compliance/consent', (req, res) => {
-  const subject = resolveBillingSubject(req);
-  const schema = z.object({
-    analytics: z.boolean().default(false),
-    preferences: z.boolean().default(true),
-  });
-  const parsed = schema.safeParse(req.body ?? {});
-  if (!parsed.success) {
-    res.status(400).json({ error: 'Invalid cookie consent payload.' });
-    return;
-  }
-
-  const consent = saveCookieConsent({
-    userId: subject.userId,
-    analytics: parsed.data.analytics,
-    preferences: parsed.data.preferences,
-  });
-  res.json({ ok: true, consent });
 });
 
 /* ============================================================================

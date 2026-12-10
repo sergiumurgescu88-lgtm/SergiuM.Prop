@@ -4,7 +4,6 @@ import { memo, useCallback } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   BarChart3,
-  BookOpen,
   Bot,
   BrainCircuit,
   ChevronLeft,
@@ -65,7 +64,6 @@ const NAV_ITEMS: Array<{
   { id: 'courses', label: 'Courses', icon: GraduationCap },
   { id: 'indicators', label: 'Indicators', icon: Cpu },
   { id: 'merch', label: 'Merch Store', icon: ShoppingBag },
-  { id: 'docs', label: 'Docs & Guides', icon: BookOpen },
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
