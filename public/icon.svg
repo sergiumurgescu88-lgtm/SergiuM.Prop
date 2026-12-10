@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="aurum-gold" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFD700" />
+      <stop offset="100%" stop-color="#FFA500" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="#090B0E" />
+  <rect x="2" y="2" width="60" height="60" rx="14" stroke="url(#aurum-gold)" stroke-width="2" stroke-opacity="0.45" />
+  <rect x="8" y="8" width="48" height="48" rx="11" fill="url(#aurum-gold)" />
+  <path
+    d="M17.5 42L24.5 22H29.4L36.4 42H31.8L30.4 37.6H23.5L22.1 42H17.5ZM24.6 33.9H29.3L27 26.6L24.6 33.9ZM38.5 35.1V26.8H42.6V34.6C42.6 37 43.6 38.3 45.4 38.3C47.2 38.3 48.3 37 48.3 34.6V26.8H52.4V42H48.5V39.6C47.5 41.3 45.8 42.3 43.8 42.3C40.5 42.3 38.5 39.7 38.5 35.1Z"
+    fill="#090B0E"
+  />
+</svg>

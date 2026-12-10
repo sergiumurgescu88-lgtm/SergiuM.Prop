@@ -1,0 +1,12 @@
+# Require review from platform/security owners before merging into protected branches
+* @sergiumurgescu88-lgtm
+/.github/ @sergiumurgescu88-lgtm
+/Dockerfile @sergiumurgescu88-lgtm
+/docker-compose.yml @sergiumurgescu88-lgtm
+/prisma/ @sergiumurgescu88-lgtm
+/scripts/ @sergiumurgescu88-lgtm
+/lib/cryptoVault.ts @sergiumurgescu88-lgtm
+/lib/securityStore.ts @sergiumurgescu88-lgtm
+/lib/securityMiddleware.ts @sergiumurgescu88-lgtm
+/lib/authServer.ts @sergiumurgescu88-lgtm
+/server.ts @sergiumurgescu88-lgtm

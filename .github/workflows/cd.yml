@@ -1,0 +1,225 @@
+name: CD
+
+on:
+  push:
+    branches:
+      - main
+      - staging
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target deployment environment
+        required: true
+        default: staging
+        type: choice
+        options:
+          - staging
+          - production
+
+concurrency:
+  group: cd-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+
+jobs:
+  determine-target:
+    name: Resolve Deployment Environment
+    runs-on: ubuntu-latest
+    outputs:
+      deploy_env: ${{ steps.env.outputs.deploy_env }}
+      docker_tag: ${{ steps.env.outputs.docker_tag }}
+    steps:
+      - id: env
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            DEPLOY_ENV="${{ inputs.environment }}"
+          elif [[ "${{ github.ref }}" == "refs/heads/main" ]]; then
+            DEPLOY_ENV="production"
+          else
+            DEPLOY_ENV="staging"
+          fi
+          if [[ "$DEPLOY_ENV" == "production" ]]; then
+            DOCKER_TAG="latest"
+          else
+            DOCKER_TAG="staging"
+          fi
+          echo "deploy_env=${DEPLOY_ENV}" >> "$GITHUB_OUTPUT"
+          echo "docker_tag=${DOCKER_TAG}" >> "$GITHUB_OUTPUT"
+
+  build-and-push:
+    name: Build & Push Docker Image
+    needs: determine-target
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image_ref: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ needs.determine-target.outputs.docker_tag }}
+      image_sha_ref: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Lowercase repository name for GHCR
+        id: meta
+        run: echo "repo_lc=$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.REGISTRY }}/${{ steps.meta.outputs.repo_lc }}:${{ needs.determine-target.outputs.docker_tag }}
+            ${{ env.REGISTRY }}/${{ steps.meta.outputs.repo_lc }}:${{ github.sha }}
+          build-args: |
+            VITE_APP_ENV=${{ needs.determine-target.outputs.deploy_env }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy-vps:
+    name: Deploy to VPS
+    needs: [determine-target, build-and-push]
+    if: ${{ vars.DEPLOY_TARGET != 'vercel' }}
+    runs-on: ubuntu-latest
+    environment: ${{ needs.determine-target.outputs.deploy_env }}
+
+    steps:
+      - name: Verify VPS SSH secrets are configured
+        id: check_secrets
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          if [[ -z "$VPS_HOST" || -z "$VPS_USER" || -z "$VPS_SSH_KEY" ]]; then
+            echo "VPS_HOST / VPS_USER / VPS_SSH_KEY not configured yet. Skipping SSH deploy step."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Deploy via SSH & run pre-migration backup + migrations
+        if: steps.check_secrets.outputs.configured == 'true'
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT || '22' }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_APP_DIR: ${{ vars.VPS_APP_DIR || '/opt/aurumdesk' }}
+          DEPLOY_ENV: ${{ needs.determine-target.outputs.deploy_env }}
+          TARGET_BRANCH: ${{ github.ref_name }}
+          APP_IMAGE: ${{ needs.build-and-push.outputs.image_sha_ref }}
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "$VPS_PORT" -H "$VPS_HOST" >> ~/.ssh/known_hosts
+
+          ssh -i ~/.ssh/deploy_key -p "$VPS_PORT" "${VPS_USER}@${VPS_HOST}" bash -s <<EOF
+            set -euo pipefail
+            cd "${VPS_APP_DIR}"
+            echo "${GHCR_TOKEN}" | docker login ghcr.io -u "${GHCR_USER}" --password-stdin
+            export APP_IMAGE="${APP_IMAGE}"
+            ./scripts/deploy.sh --target vps --env "${DEPLOY_ENV}" --branch "${TARGET_BRANCH}" --image "${APP_IMAGE}"
+          EOF
+
+      - name: Run remote smoke tests
+        if: steps.check_secrets.outputs.configured == 'true'
+        env:
+          SMOKE_BASE_URL: ${{ secrets.SMOKE_BASE_URL }}
+        run: |
+          if [[ -n "$SMOKE_BASE_URL" ]]; then
+            curl --fail --silent --show-error --retry 5 --retry-delay 5 "${SMOKE_BASE_URL}/api/v1/security/status"
+            curl --fail --silent --show-error --retry 3 --retry-delay 3 "${SMOKE_BASE_URL}/api/v1/market/quote?symbol=XAUUSD"
+            echo "Smoke tests passed for ${SMOKE_BASE_URL}"
+          else
+            echo "SMOKE_BASE_URL not configured; remote smoke check skipped."
+          fi
+
+  deploy-vercel:
+    name: Deploy to Vercel (Alternative)
+    needs: [determine-target]
+    if: ${{ vars.DEPLOY_TARGET == 'vercel' }}
+    runs-on: ubuntu-latest
+    environment: ${{ needs.determine-target.outputs.deploy_env }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install Vercel CLI
+        run: npm install --global vercel@latest
+
+      - name: Pull Vercel environment & build
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          if [[ "${{ needs.determine-target.outputs.deploy_env }}" == "production" ]]; then
+            vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+            vercel build --prod --token="$VERCEL_TOKEN"
+            vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+          else
+            vercel pull --yes --environment=preview --token="$VERCEL_TOKEN"
+            vercel build --token="$VERCEL_TOKEN"
+            vercel deploy --prebuilt --token="$VERCEL_TOKEN"
+          fi
+
+  notify:
+    name: Send Deployment Notification
+    needs: [determine-target, build-and-push, deploy-vps, deploy-vercel]
+    if: always()
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Notify Slack / Discord
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DEPLOY_ENV: ${{ needs.determine-target.outputs.deploy_env }}
+          VPS_RESULT: ${{ needs.deploy-vps.result }}
+          VERCEL_RESULT: ${{ needs.deploy-vercel.result }}
+          BUILD_RESULT: ${{ needs.build-and-push.result }}
+        run: |
+          STATUS="SUCCESS"
+          if [[ "$BUILD_RESULT" == "failure" || "$VPS_RESULT" == "failure" || "$VERCEL_RESULT" == "failure" ]]; then
+            STATUS="FAILED"
+          fi
+
+          MESSAGE="AurumDesk XAUUSD deployment (${DEPLOY_ENV}) on branch ${GITHUB_REF_NAME} (${GITHUB_SHA:0:7}): ${STATUS} | Build=${BUILD_RESULT}, VPS=${VPS_RESULT}, Vercel=${VERCEL_RESULT}"
+
+          if [[ -n "$SLACK_WEBHOOK_URL" ]]; then
+            curl -s -X POST -H 'Content-type: application/json' \
+              --data "{\"text\":\"${MESSAGE}\"}" \
+              "$SLACK_WEBHOOK_URL" || true
+          fi
+
+          if [[ -n "$DISCORD_WEBHOOK_URL" ]]; then
+            curl -s -X POST -H 'Content-type: application/json' \
+              --data "{\"content\":\"${MESSAGE}\"}" \
+              "$DISCORD_WEBHOOK_URL" || true
+          fi

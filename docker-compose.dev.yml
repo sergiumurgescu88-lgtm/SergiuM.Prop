@@ -1,0 +1,28 @@
+services:
+  app:
+    build:
+      context: .
+      target: deps
+    container_name: aurumdesk_app_dev
+    command: ["npx", "next", "dev", "-H", "0.0.0.0", "-p", "3000"]
+    environment:
+      NODE_ENV: development
+      SKIP_ENV_VALIDATION: "true"
+    ports:
+      - "3000:3000"
+    volumes:
+      - .:/app
+      - /app/node_modules
+    restart: "no"
+
+  postgres:
+    ports:
+      - "5432:5432"
+
+  redis:
+    ports:
+      - "6379:6379"
+
+  nginx:
+    profiles:
+      - proxy
