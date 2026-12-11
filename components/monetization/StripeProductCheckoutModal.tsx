@@ -65,7 +65,7 @@ export function StripeProductCheckoutModal({
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'X-Requested-With': 'AurumDeskClient',
+          'X-Requested-With': 'PropPayoutsClient',
         },
         body: JSON.stringify({
           category: target.category,

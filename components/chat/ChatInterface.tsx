@@ -282,7 +282,7 @@ export function ChatInterface({
           credentials: 'include',
           headers: {
             'Content-Type': 'application/json',
-            'X-Requested-With': 'AurumDeskClient',
+            'X-Requested-With': 'PropPayoutsClient',
           },
           body: JSON.stringify({
             message: trimmed,

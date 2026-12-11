@@ -102,7 +102,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'What happens if a recurring renewal charge fails?',
-    a: 'AurumDesk initiates a 7-day grace window with up to 3 automatic retries and email/push alerts before pausing desk execution permissions. You can update your card anytime in the Billing Portal.',
+    a: 'PropPayouts Dashboard initiates a 7-day grace window with up to 3 automatic retries and email/push alerts before pausing desk execution permissions. You can update your card anytime in the Billing Portal.',
   },
   {
     q: 'Are downloadable PDF VAT/tax invoices provided?',

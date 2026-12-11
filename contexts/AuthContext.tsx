@@ -74,7 +74,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
-        'X-Requested-With': 'AurumDeskClient',
+        'X-Requested-With': 'PropPayoutsClient',
       },
     });
 
@@ -150,7 +150,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
-          'X-Requested-With': 'AurumDeskClient',
+          'X-Requested-With': 'PropPayoutsClient',
         },
         body: JSON.stringify({ email, password }),
       });
@@ -177,7 +177,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
-        'X-Requested-With': 'AurumDeskClient',
+        'X-Requested-With': 'PropPayoutsClient',
       },
       body: JSON.stringify(userData),
     });
@@ -205,7 +205,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
-          'X-Requested-With': 'AurumDeskClient',
+          'X-Requested-With': 'PropPayoutsClient',
         },
         body: JSON.stringify({ email, code }),
       });
@@ -234,7 +234,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
-          'X-Requested-With': 'AurumDeskClient',
+          'X-Requested-With': 'PropPayoutsClient',
         },
       });
     } finally {
@@ -253,7 +253,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
-          'X-Requested-With': 'AurumDeskClient',
+          'X-Requested-With': 'PropPayoutsClient',
         },
         body: JSON.stringify(userData),
       });
@@ -275,7 +275,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
-          'X-Requested-With': 'AurumDeskClient',
+          'X-Requested-With': 'PropPayoutsClient',
         },
         body: JSON.stringify(payload),
       });

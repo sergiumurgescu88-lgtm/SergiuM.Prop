@@ -279,7 +279,7 @@ function isMutationOriginAllowed(req: Request): boolean {
 
   if (!origin) {
     // Allow server-to-server / same-origin non-browser requests only if X-Requested-With is explicitly set
-    return req.headers['x-requested-with'] === 'AurumDeskClient';
+    return req.headers['x-requested-with'] === 'PropPayoutsClient';
   }
   return isAllowedRequestOrigin(origin, fwdHost);
 }
@@ -889,7 +889,7 @@ app.get('/api/billing/invoices/:id/pdf', async (req, res) => {
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader(
       'Content-Disposition',
-      `attachment; filename="AurumDesk-${invoice.invoiceNumber}.pdf"`
+      `attachment; filename="PropPayouts Dashboard-${invoice.invoiceNumber}.pdf"`
     );
     res.send(pdfBuffer);
   } catch (err) {
@@ -1628,7 +1628,7 @@ app.post('/api/ai/market-analysis/pdf', async (req, res) => {
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader(
       'Content-Disposition',
-      `attachment; filename="AurumDesk-${body.symbol}-${body.timeframe}-Analysis.pdf"`
+      `attachment; filename="PropPayouts Dashboard-${body.symbol}-${body.timeframe}-Analysis.pdf"`
     );
     res.send(pdf);
   } catch (err) {

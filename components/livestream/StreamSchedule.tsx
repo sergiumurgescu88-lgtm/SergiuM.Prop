@@ -203,7 +203,7 @@ export function StreamSchedule({
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'X-Requested-With': 'AurumDeskClient',
+          'X-Requested-With': 'PropPayoutsClient',
         },
         body: JSON.stringify({
           slotId: targetId,

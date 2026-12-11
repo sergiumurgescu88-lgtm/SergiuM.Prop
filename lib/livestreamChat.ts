@@ -51,7 +51,7 @@ export function moderateChatMessage(
       return {
         allowed: false,
         reason: `Blocked by auto-mod (matched "${term}").`,
-        sanitizedMessage: '[Message removed by AurumDesk Auto-Mod]',
+        sanitizedMessage: '[Message removed by PropPayouts Dashboard Auto-Mod]',
       };
     }
   }
@@ -165,7 +165,7 @@ export async function generateLivestreamAiReply(input: {
   const promptText = cleanQuestion || input.question;
 
   const systemPrompt = [
-    'You are the live trading broadcast co-host for Sergiu Murgescu on AurumDesk (XAUUSD Spot Gold).',
+    'You are the live trading broadcast co-host for Sergiu Murgescu on PropPayouts Dashboard (XAUUSD Spot Gold).',
     'Keep answers concise (1 to 2 sentences, max 220 characters so they fit cleanly on YouTube Live Chat).',
     'Base every level strictly on the live desk snapshot provided.',
     'Do not guarantee profits or give reckless financial advice.',

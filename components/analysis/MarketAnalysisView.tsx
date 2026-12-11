@@ -297,7 +297,7 @@ export function MarketAnalysisView() {
         credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
-          'X-Requested-With': 'AurumDeskClient',
+          'X-Requested-With': 'PropPayoutsClient',
         },
         body: JSON.stringify({ symbol, timeframe, analysisType }),
       });
@@ -322,7 +322,7 @@ export function MarketAnalysisView() {
         credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
-          'X-Requested-With': 'AurumDeskClient',
+          'X-Requested-With': 'PropPayoutsClient',
         },
         body: JSON.stringify({
           symbol,
@@ -354,7 +354,7 @@ export function MarketAnalysisView() {
         credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
-          'X-Requested-With': 'AurumDeskClient',
+          'X-Requested-With': 'PropPayoutsClient',
         },
         body: JSON.stringify({ symbol, timeframe }),
       });
@@ -401,7 +401,7 @@ export function MarketAnalysisView() {
         credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
-          'X-Requested-With': 'AurumDeskClient',
+          'X-Requested-With': 'PropPayoutsClient',
         },
         body: JSON.stringify(payload),
       });
@@ -412,7 +412,7 @@ export function MarketAnalysisView() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `AurumDesk-${symbol}-${timeframe}-Analysis.pdf`;
+      a.download = `PropPayouts Dashboard-${symbol}-${timeframe}-Analysis.pdf`;
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {
@@ -439,12 +439,12 @@ export function MarketAnalysisView() {
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.fillStyle = '#FFD700';
         ctx.font = 'bold 16px sans-serif';
-        ctx.fillText(`AurumDesk AI Chart — ${symbol} (${timeframe} · ${analysisType}) · Sergiu Murgescu: The Prop Firm Nightmare | 96% Funding Rate`, 24, 30);
+        ctx.fillText(`PropPayouts Dashboard AI Chart — ${symbol} (${timeframe} · ${analysisType}) · Sergiu Murgescu: The Prop Firm Nightmare | 96% Funding Rate`, 24, 30);
         ctx.drawImage(img, 24, 48, 912, 352);
         const pngUrl = canvas.toDataURL('image/png');
         const link = document.createElement('a');
         link.href = pngUrl;
-        link.download = `AurumDesk-${symbol}-${timeframe}-Chart.png`;
+        link.download = `PropPayouts Dashboard-${symbol}-${timeframe}-Chart.png`;
         link.click();
       }
       URL.revokeObjectURL(url);

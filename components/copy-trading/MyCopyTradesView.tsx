@@ -110,7 +110,7 @@ export function MyCopyTradesView({
       credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
-        'X-Requested-With': 'AurumDeskClient',
+        'X-Requested-With': 'PropPayoutsClient',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: JSON.stringify({ relationshipId: rel.id }),
@@ -136,7 +136,7 @@ export function MyCopyTradesView({
       credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
-        'X-Requested-With': 'AurumDeskClient',
+        'X-Requested-With': 'PropPayoutsClient',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: JSON.stringify({
@@ -169,7 +169,7 @@ export function MyCopyTradesView({
       credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
-        'X-Requested-With': 'AurumDeskClient',
+        'X-Requested-With': 'PropPayoutsClient',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: JSON.stringify({

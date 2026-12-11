@@ -180,7 +180,7 @@ function ensureDefaultConversation(userId: string): StoredConversationRecord {
     userId,
     role: 'system',
     content:
-      'AurumDesk XAUUSD Trading Assistant ready. Live spot feed, technical indicators, and account risk telemetry connected.',
+      'PropPayouts Dashboard XAUUSD Trading Assistant ready. Live spot feed, technical indicators, and account risk telemetry connected.',
     timestamp: nowIso,
   };
 
@@ -728,7 +728,7 @@ function buildSystemPrompt(ctx: TradingContextSnapshot): string {
           .join('; ');
 
   return [
-    'You are a trading assistant specializing in XAUUSD (Spot Gold) and institutional macro/technical execution for AurumDesk.',
+    'You are a trading assistant specializing in XAUUSD (Spot Gold) and institutional macro/technical execution for PropPayouts Dashboard.',
     'Always provide clear, structured Markdown with bullet points, tables when comparing scenarios or levels, and code blocks when asked for Pine Script/MQL5/indicator snippets.',
     'Never fabricate live prices — call the available tools (getMarketData, getAccountStatus, analyzeChart, suggestTrade) whenever the user asks about current prices, trends, account risk, or trade setups.',
     'Respect FTMO risk discipline (max 5% daily loss, max 10% total drawdown, 1% standard risk per trade) and clearly remind traders that setups are analytical insights, not financial advice.',
@@ -1255,7 +1255,7 @@ export async function sendChatMessage(params: {
       endpoint: 'https://openrouter.ai/api/v1/chat/completions',
       extraHeaders: {
         'HTTP-Referer': process.env['APP_URL'] || 'https://aurumdesk.app',
-        'X-Title': 'AurumDesk XAUUSD',
+        'X-Title': 'PropPayouts Dashboard XAUUSD',
       },
       systemPrompt,
       history: historyWindow,
@@ -1311,7 +1311,7 @@ export async function sendChatMessage(params: {
       ? 'OpenRouter Trading Desk Engine'
       : activeProvider === 'openai'
       ? 'OpenAI GPT-4 Desk Engine'
-      : 'AurumDesk AI Engine';
+      : 'PropPayouts Dashboard AI Engine';
 
   const rich: RichAIContent = {
     markdown: llmOutput.text,

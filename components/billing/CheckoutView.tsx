@@ -157,7 +157,7 @@ export function CheckoutView({
         credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
-          'X-Requested-With': 'AurumDeskClient',
+          'X-Requested-With': 'PropPayoutsClient',
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         body: JSON.stringify({
@@ -207,7 +207,7 @@ export function CheckoutView({
               Subscription Active
             </p>
             <h1 className="text-xl font-semibold text-slate-900 dark:text-slate-100">
-              Welcome to AurumDesk {PLAN_CATALOG[completedInvoice.plan].name}
+              Welcome to PropPayouts Dashboard {PLAN_CATALOG[completedInvoice.plan].name}
             </h1>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
               Invoice{' '}
@@ -570,7 +570,7 @@ export function CheckoutView({
               className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-[#FFD700]"
             />
             <span>
-              I agree to the AurumDesk Terms of Service and authorize automatic
+              I agree to the PropPayouts Dashboard Terms of Service and authorize automatic
               recurring {cycle} renewals until canceled.
             </span>
           </label>

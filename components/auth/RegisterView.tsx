@@ -169,7 +169,7 @@ export function RegisterView({
   return (
     <div className="mx-auto w-full max-w-lg">
       <Card
-        title="Create AurumDesk Account"
+        title="Create PropPayouts Dashboard Account"
         subtitle={`Step ${step} of 4 · ${
           step === 1
             ? 'Credentials'
@@ -385,7 +385,7 @@ export function RegisterView({
                 className="mt-0.5 h-4 w-4 rounded accent-[#FFD700]"
               />
               <span>
-                I accept the AurumDesk Terms of Service and acknowledge spot metals trading risk rules.
+                I accept the PropPayouts Dashboard Terms of Service and acknowledge spot metals trading risk rules.
               </span>
             </label>
 

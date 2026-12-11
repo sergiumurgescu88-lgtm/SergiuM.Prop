@@ -25,7 +25,7 @@ export async function GET(
     status: 200,
     headers: {
       'Content-Type': 'application/pdf',
-      'Content-Disposition': `attachment; filename="AurumDesk-${invoice.invoiceNumber}.pdf"`,
+      'Content-Disposition': `attachment; filename="PropPayouts Dashboard-${invoice.invoiceNumber}.pdf"`,
     },
   });
 }

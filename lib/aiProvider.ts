@@ -75,7 +75,7 @@ export async function generateAICompletion(
         'Content-Type': 'application/json',
         Authorization: `Bearer ${apiKey}`,
         'HTTP-Referer': process.env['APP_URL'] || 'https://aurumdesk.app',
-        'X-Title': 'AurumDesk XAUUSD',
+        'X-Title': 'PropPayouts Dashboard XAUUSD',
       },
       body: JSON.stringify({
         model: active.model,

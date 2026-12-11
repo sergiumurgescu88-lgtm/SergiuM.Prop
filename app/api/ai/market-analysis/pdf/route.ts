@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
       status: 200,
       headers: {
         'Content-Type': 'application/pdf',
-        'Content-Disposition': `attachment; filename="AurumDesk-${body.symbol}-${body.timeframe}-Analysis.pdf"`,
+        'Content-Disposition': `attachment; filename="PropPayouts Dashboard-${body.symbol}-${body.timeframe}-Analysis.pdf"`,
       },
     });
   } catch (err) {

@@ -18,7 +18,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'AurumDesk XAUUSD — Spot Gold Trading Dashboard',
+  title: 'PropPayouts Dashboard XAUUSD — Spot Gold Trading Dashboard',
   description:
     'Institutional Spot Gold (XAUUSD) trading terminal with real-time candlestick charting, order execution, portfolio risk metrics, and macro calendar.',
 };

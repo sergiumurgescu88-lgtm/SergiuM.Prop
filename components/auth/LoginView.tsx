@@ -109,7 +109,7 @@ export function LoginView({
   return (
     <div className="mx-auto w-full max-w-md space-y-5">
       <Card
-        title="Sign In to AurumDesk"
+        title="Sign In to PropPayouts Dashboard"
         subtitle="JWT session & OAuth 2.0 desk access"
       >
         {error && (
@@ -221,7 +221,7 @@ export function LoginView({
         </div>
 
         <p className="mt-5 text-center text-xs text-slate-500 dark:text-slate-400">
-          New to AurumDesk?{' '}
+          New to PropPayouts Dashboard?{' '}
           <button
             type="button"
             onClick={onNavigateRegister}

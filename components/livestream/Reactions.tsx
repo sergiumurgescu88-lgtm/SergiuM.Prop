@@ -130,7 +130,7 @@ export function ReactionsBar({
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'X-Requested-With': 'AurumDeskClient',
+          'X-Requested-With': 'PropPayoutsClient',
         },
         body: JSON.stringify({
           kind,
@@ -157,7 +157,7 @@ export function ReactionsBar({
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'X-Requested-With': 'AurumDeskClient',
+          'X-Requested-With': 'PropPayoutsClient',
         },
         body: JSON.stringify({
           soundEnabled: !soundEnabled,

@@ -217,7 +217,7 @@ export function ObsStreamOverlay() {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
-          'X-Requested-With': 'AurumDeskClient',
+          'X-Requested-With': 'PropPayoutsClient',
         },
         body: JSON.stringify(
           reset

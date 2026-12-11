@@ -309,7 +309,7 @@ export function LivestreamDashboard() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'X-Requested-With': 'AurumDeskClient',
+          'X-Requested-With': 'PropPayoutsClient',
         },
         body: JSON.stringify({
           symbol: quote.symbol,
@@ -408,7 +408,7 @@ export function LivestreamDashboard() {
     try {
       const res = await fetch('/api/livestream/youtube/disconnect', {
         method: 'POST',
-        headers: { 'X-Requested-With': 'AurumDeskClient' },
+        headers: { 'X-Requested-With': 'PropPayoutsClient' },
       });
       if (res.ok) {
         await fetchFullState();
@@ -426,7 +426,7 @@ export function LivestreamDashboard() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'X-Requested-With': 'AurumDeskClient',
+          'X-Requested-With': 'PropPayoutsClient',
         },
         body: JSON.stringify({
           title,
@@ -460,7 +460,7 @@ export function LivestreamDashboard() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'X-Requested-With': 'AurumDeskClient',
+          'X-Requested-With': 'PropPayoutsClient',
         },
         body: JSON.stringify({ action }),
       });
@@ -488,7 +488,7 @@ export function LivestreamDashboard() {
     try {
       const res = await fetch('/api/livestream/youtube/poll', {
         method: 'POST',
-        headers: { 'X-Requested-With': 'AurumDeskClient' },
+        headers: { 'X-Requested-With': 'PropPayoutsClient' },
       });
       const data = await res.json();
       if (!res.ok) {
@@ -505,7 +505,7 @@ export function LivestreamDashboard() {
   const handleCopyYouTubeStreamKey = async () => {
     const res = await fetch('/api/livestream/youtube/reveal-key', {
       method: 'POST',
-      headers: { 'X-Requested-With': 'AurumDeskClient' },
+      headers: { 'X-Requested-With': 'PropPayoutsClient' },
     });
     const data = (await res.json()) as { streamKey?: string; error?: string };
     if (!res.ok || !data.streamKey) {
@@ -523,7 +523,7 @@ export function LivestreamDashboard() {
       method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',
-        'X-Requested-With': 'AurumDeskClient',
+        'X-Requested-With': 'PropPayoutsClient',
       },
       body: JSON.stringify({ overlaySettings: { [key]: value } }),
     });
@@ -544,7 +544,7 @@ export function LivestreamDashboard() {
       method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',
-        'X-Requested-With': 'AurumDeskClient',
+        'X-Requested-With': 'PropPayoutsClient',
       },
       body: JSON.stringify({ overlayWidgets: nextWidgets }),
     });
@@ -558,7 +558,7 @@ export function LivestreamDashboard() {
       method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',
-        'X-Requested-With': 'AurumDeskClient',
+        'X-Requested-With': 'PropPayoutsClient',
       },
       body: JSON.stringify({ resetLayout: true }),
     });
@@ -577,7 +577,7 @@ export function LivestreamDashboard() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'X-Requested-With': 'AurumDeskClient',
+          'X-Requested-With': 'PropPayoutsClient',
         },
         body: JSON.stringify({
           author: chatAuthor.trim() || 'Sergiu Murgescu',
@@ -606,7 +606,7 @@ export function LivestreamDashboard() {
       method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',
-        'X-Requested-With': 'AurumDeskClient',
+        'X-Requested-With': 'PropPayoutsClient',
       },
       body: JSON.stringify({ [key]: val }),
     });
@@ -622,7 +622,7 @@ export function LivestreamDashboard() {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'X-Requested-With': 'AurumDeskClient',
+        'X-Requested-With': 'PropPayoutsClient',
       },
       body: JSON.stringify({
         kind,
@@ -676,7 +676,7 @@ export function LivestreamDashboard() {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'X-Requested-With': 'AurumDeskClient',
+            'X-Requested-With': 'PropPayoutsClient',
           },
           body: JSON.stringify({ action: 'mark_local_file', fileName: fname }),
         })
@@ -692,7 +692,7 @@ export function LivestreamDashboard() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'X-Requested-With': 'AurumDeskClient',
+          'X-Requested-With': 'PropPayoutsClient',
         },
         body: JSON.stringify({ action: 'start' }),
       }).then(async (r) => {
@@ -712,7 +712,7 @@ export function LivestreamDashboard() {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'X-Requested-With': 'AurumDeskClient',
+        'X-Requested-With': 'PropPayoutsClient',
       },
       body: JSON.stringify({ action: 'stop' }),
     });
@@ -729,7 +729,7 @@ export function LivestreamDashboard() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'X-Requested-With': 'AurumDeskClient',
+          'X-Requested-With': 'PropPayoutsClient',
         },
         body: JSON.stringify({
           title: `${title} — Replay`,
@@ -762,7 +762,7 @@ export function LivestreamDashboard() {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'X-Requested-With': 'AurumDeskClient',
+        'X-Requested-With': 'PropPayoutsClient',
       },
       body: JSON.stringify({
         platform,
@@ -1685,7 +1685,7 @@ export function LivestreamDashboard() {
                         method: 'PATCH',
                         headers: {
                           'Content-Type': 'application/json',
-                          'X-Requested-With': 'AurumDeskClient',
+                          'X-Requested-With': 'PropPayoutsClient',
                         },
                         body: JSON.stringify({
                           alertSettings: {
@@ -1721,7 +1721,7 @@ export function LivestreamDashboard() {
                         method: 'PATCH',
                         headers: {
                           'Content-Type': 'application/json',
-                          'X-Requested-With': 'AurumDeskClient',
+                          'X-Requested-With': 'PropPayoutsClient',
                         },
                         body: JSON.stringify({
                           alertSettings: {
@@ -1746,7 +1746,7 @@ export function LivestreamDashboard() {
                       method: 'PATCH',
                       headers: {
                         'Content-Type': 'application/json',
-                        'X-Requested-With': 'AurumDeskClient',
+                        'X-Requested-With': 'PropPayoutsClient',
                       },
                       body: JSON.stringify({
                         alertSettings: {
@@ -1892,7 +1892,7 @@ export function LivestreamDashboard() {
                         method: 'POST',
                         headers: {
                           'Content-Type': 'application/json',
-                          'X-Requested-With': 'AurumDeskClient',
+                          'X-Requested-With': 'PropPayoutsClient',
                         },
                         body: JSON.stringify({
                           action: 'add_chapter',
@@ -1938,7 +1938,7 @@ export function LivestreamDashboard() {
                     method: 'POST',
                     headers: {
                       'Content-Type': 'application/json',
-                      'X-Requested-With': 'AurumDeskClient',
+                      'X-Requested-With': 'PropPayoutsClient',
                     },
                     body: JSON.stringify({ action: 'detect_highlights' }),
                   });

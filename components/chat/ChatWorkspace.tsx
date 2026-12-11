@@ -73,7 +73,7 @@ export function ChatWorkspace() {
         credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
-          'X-Requested-With': 'AurumDeskClient',
+          'X-Requested-With': 'PropPayoutsClient',
         },
         body: JSON.stringify({ title: 'New XAUUSD Session' }),
       });
@@ -104,7 +104,7 @@ export function ChatWorkspace() {
       const resp = await fetch(url, {
         method: 'DELETE',
         credentials: 'include',
-        headers: { 'X-Requested-With': 'AurumDeskClient' },
+        headers: { 'X-Requested-With': 'PropPayoutsClient' },
       });
       if (!resp.ok) return;
       const data = (await resp.json()) as {
@@ -122,7 +122,7 @@ export function ChatWorkspace() {
   const handleExportTranscript = () => {
     const activeConv = conversations.find((c) => c.id === activeConversationId);
     const lines = [
-      `# ${activeConv?.title ?? 'AurumDesk Trading Assistant'}`,
+      `# ${activeConv?.title ?? 'PropPayouts Dashboard Trading Assistant'}`,
       `Exported: ${new Date().toISOString()}`,
       '',
       ...messages.map(

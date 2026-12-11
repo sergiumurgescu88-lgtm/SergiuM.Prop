@@ -110,7 +110,7 @@ export const Sidebar = memo(function Sidebar({
             <button
               type="button"
               onClick={() => handleSelect('overview')}
-              aria-label="AurumDesk Home"
+              aria-label="PropPayouts Dashboard Home"
               className="flex items-center gap-2.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFD700] rounded-lg"
             >
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#FFD700] to-[#FFA500] text-[#090B0E] font-mono text-xs font-bold tracking-tight shadow-sm">
@@ -118,7 +118,7 @@ export const Sidebar = memo(function Sidebar({
               </span>
               {!isCompact && (
                 <span className="text-base font-semibold tracking-tight bg-gradient-to-r from-[#FFD700] to-[#FFA500] bg-clip-text text-transparent whitespace-nowrap">
-                  AurumDesk
+                  PropPayouts Dashboard
                 </span>
               )}
             </button>

@@ -203,7 +203,7 @@ export const TopBar = memo(function TopBar({
               onClick={() => setActiveRoute('overview')}
               className="hidden sm:inline text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 transition-colors whitespace-nowrap"
             >
-              AurumDesk
+              PropPayouts Dashboard
             </button>
             <ChevronRight
               className="hidden sm:inline h-3.5 w-3.5 text-slate-400 dark:text-slate-600 shrink-0"

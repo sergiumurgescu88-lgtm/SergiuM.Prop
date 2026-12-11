@@ -100,7 +100,7 @@ export function TraderApplicationView() {
         credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
-          'X-Requested-With': 'AurumDeskClient',
+          'X-Requested-With': 'PropPayoutsClient',
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         body: JSON.stringify({
@@ -148,7 +148,7 @@ export function TraderApplicationView() {
       credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
-        'X-Requested-With': 'AurumDeskClient',
+        'X-Requested-With': 'PropPayoutsClient',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: JSON.stringify({ applicationId, decision }),
@@ -431,7 +431,7 @@ export function TraderApplicationView() {
                   {name} ({location}) · {yearsExperience} yrs · Pro $
                   {proMonthlyPrice}/mo / Elite ${eliteMonthlyPrice}/mo ·{' '}
                   {commissionSplitPct}% high-water performance fee (80% trader / 20%
-                  AurumDesk platform).
+                  PropPayouts Dashboard platform).
                 </p>
               </div>
 

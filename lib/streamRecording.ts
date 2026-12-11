@@ -177,7 +177,7 @@ export async function publishRecordingVodToYouTube(input: {
     title: input.title,
     description: fullDescription,
     privacy: input.privacy,
-    tags: ['XAUUSD', 'Gold Trading', 'Sergiu Murgescu', 'AurumDesk', 'SMC'],
+    tags: ['XAUUSD', 'Gold Trading', 'Sergiu Murgescu', 'PropPayouts Dashboard', 'SMC'],
     categoryId: input.categoryId,
     videoBuffer,
   });

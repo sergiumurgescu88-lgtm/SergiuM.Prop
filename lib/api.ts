@@ -209,7 +209,7 @@ apiClient.interceptors.request.use(
     if (token) {
       config.headers.set('Authorization', `Bearer ${token}`);
     }
-    config.headers.set('X-Client-Platform', 'AurumDesk-Web');
+    config.headers.set('X-Client-Platform', 'PropPayouts Dashboard-Web');
     if (!config.headers.has('X-Request-ID')) {
       config.headers.set(
         'X-Request-ID',
@@ -720,7 +720,7 @@ export async function connectCTrader(payload: {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'X-Requested-With': 'AurumDeskClient',
+      'X-Requested-With': 'PropPayoutsClient',
     },
     body: JSON.stringify(payload),
   });
@@ -735,7 +735,7 @@ export async function disconnectCTrader() {
   const res = await fetch('/api/ctrader/disconnect', {
     method: 'POST',
     headers: {
-      'X-Requested-With': 'AurumDeskClient',
+      'X-Requested-With': 'PropPayoutsClient',
     },
   });
   if (!res.ok) {

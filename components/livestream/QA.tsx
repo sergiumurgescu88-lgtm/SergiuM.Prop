@@ -54,7 +54,7 @@ export function QA({ qaQueue, onStateUpdate, onNotice }: QAProps) {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'X-Requested-With': 'AurumDeskClient',
+          'X-Requested-With': 'PropPayoutsClient',
         },
         body: JSON.stringify({
           action: 'submit',
@@ -89,7 +89,7 @@ export function QA({ qaQueue, onStateUpdate, onNotice }: QAProps) {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'X-Requested-With': 'AurumDeskClient',
+          'X-Requested-With': 'PropPayoutsClient',
         },
         body: JSON.stringify({
           action,

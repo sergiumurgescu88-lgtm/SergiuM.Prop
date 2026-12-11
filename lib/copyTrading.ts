@@ -769,7 +769,7 @@ export function startCopyRelationship(input: {
   ).length;
   if (sub.plan === 'free' && activeCount >= 1) {
     throw new Error(
-      'Free AurumDesk tier supports 1 active copy desk. Upgrade to Pro or Elite to follow multiple traders.'
+      'Free PropPayouts Dashboard tier supports 1 active copy desk. Upgrade to Pro or Elite to follow multiple traders.'
     );
   }
 
@@ -1277,7 +1277,7 @@ export function reviewTraderApplication(input: {
   record.reviewerNote =
     input.reviewerNote ??
     (input.decision === 'Approved'
-      ? 'Track record and identity verified by AurumDesk Risk Committee.'
+      ? 'Track record and identity verified by PropPayouts Dashboard Risk Committee.'
       : 'Insufficient verified 12-month live track record.');
   record.checks = {
     manualAdminReview: input.decision === 'Approved' ? 'passed' : 'flagged',

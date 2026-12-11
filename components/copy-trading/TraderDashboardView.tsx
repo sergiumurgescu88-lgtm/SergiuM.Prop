@@ -61,7 +61,7 @@ export function TraderDashboardView() {
           credentials: 'include',
           headers: {
             'Content-Type': 'application/json',
-            'X-Requested-With': 'AurumDeskClient',
+            'X-Requested-With': 'PropPayoutsClient',
             ...(token ? { Authorization: `Bearer ${token}` } : {}),
           },
           body: JSON.stringify({
@@ -93,7 +93,7 @@ export function TraderDashboardView() {
         credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
-          'X-Requested-With': 'AurumDeskClient',
+          'X-Requested-With': 'PropPayoutsClient',
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         body: JSON.stringify({ followerId, action }),
@@ -112,7 +112,7 @@ export function TraderDashboardView() {
       credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
-        'X-Requested-With': 'AurumDeskClient',
+        'X-Requested-With': 'PropPayoutsClient',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: JSON.stringify({

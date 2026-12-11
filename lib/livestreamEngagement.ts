@@ -130,7 +130,7 @@ export function createInitialEngagementState(
   const initialGiveaway: StreamGiveaway = {
     id: 'gw-1',
     title: 'New York Session Elite Pass Giveaway',
-    prize: '1 Month AurumDesk Elite + Copy Signals ($149 Value)',
+    prize: '1 Month PropPayouts Dashboard Elite + Copy Signals ($149 Value)',
     keyword: '!giveaway',
     status: 'open',
     entries: [

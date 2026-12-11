@@ -105,7 +105,7 @@ function seedDefaultBillingForAccount(
     cycle: 'monthly',
     lineItems: [
       {
-        description: 'AurumDesk Pro Plan (Monthly)',
+        description: 'PropPayouts Dashboard Pro Plan (Monthly)',
         period: `${prevMonth.toISOString().slice(0, 10)} – ${now.toISOString().slice(0, 10)}`,
         amount: 49,
       },
@@ -230,7 +230,7 @@ export async function createOrUpdateSubscription(input: {
 
   const lineItems: InvoiceLineItem[] = [
     {
-      description: `AurumDesk ${planDef.name} Plan (${
+      description: `PropPayouts Dashboard ${planDef.name} Plan (${
         input.cycle === 'yearly' ? 'Annual' : 'Monthly'
       })`,
       period: periodLabel,

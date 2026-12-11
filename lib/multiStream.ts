@@ -117,7 +117,7 @@ export function generateNginxRtmpConfig(
     })
     .join('\n\n');
 
-  return `# AurumDesk 24/7 Multi-Platform Nginx RTMP Relay Configuration
+  return `# PropPayouts Dashboard 24/7 Multi-Platform Nginx RTMP Relay Configuration
 # Point OBS Studio Stream Server -> rtmp://localhost:1935/live
 worker_processes auto;
 rtmp_auto_push on;
@@ -140,7 +140,7 @@ rtmp {
             # Simultaneous multi-platform RTMP targets
 ${
   pushDirectives ||
-  '            # Enable at least one platform in AurumDesk Livestream Dashboard'
+  '            # Enable at least one platform in PropPayouts Dashboard Livestream Dashboard'
 }
         }
     }

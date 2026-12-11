@@ -275,7 +275,7 @@ export async function exchangeOAuthCode(
   const ghHeaders = {
     Authorization: `Bearer ${tokenData.access_token}`,
     Accept: 'application/vnd.github+json',
-    'User-Agent': 'AurumDesk-Trading-App',
+    'User-Agent': 'PropPayouts Dashboard-Trading-App',
   };
 
   const userResp = await fetch('https://api.github.com/user', {

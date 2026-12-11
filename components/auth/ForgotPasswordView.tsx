@@ -87,7 +87,7 @@ export function ForgotPasswordView({
     <div className="mx-auto w-full max-w-md">
       <Card
         title="Password Recovery"
-        subtitle="Reset access to your AurumDesk trading account"
+        subtitle="Reset access to your PropPayouts trading account"
       >
         {error && (
           <div

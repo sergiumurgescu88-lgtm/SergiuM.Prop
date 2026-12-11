@@ -53,7 +53,7 @@ export function AdminUsersPanel({
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${token}`,
-        'X-Requested-With': 'AurumDeskClient',
+        'X-Requested-With': 'PropPayoutsClient',
       },
       body: JSON.stringify({ userId, role }),
     });
@@ -77,7 +77,7 @@ export function AdminUsersPanel({
     >
       <Card
         title="RBAC User & Role Management"
-        subtitle="Manage user, trader, and administrator permissions across AurumDesk"
+        subtitle="Manage user, trader, and administrator permissions across PropPayouts Dashboard"
         action={
           <Button
             size="sm"

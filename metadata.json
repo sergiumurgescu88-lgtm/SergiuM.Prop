@@ -1,5 +1,5 @@
 {
-  "name": "AurumDesk XAUUSD",
+  "name": "PropPayouts Dashboard XAUUSD",
   "description": "Institutional Spot Gold (XAUUSD) trading terminal with real-time candlestick charting, order execution, portfolio risk metrics, and macro calendar.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]

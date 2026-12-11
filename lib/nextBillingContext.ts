@@ -50,7 +50,7 @@ export function isNextMutationOriginAllowed(request: NextRequest): boolean {
     undefined;
 
   if (!origin) {
-    return request.headers.get('x-requested-with') === 'AurumDeskClient';
+    return request.headers.get('x-requested-with') === 'PropPayoutsClient';
   }
   return isAllowedRequestOrigin(origin, host);
 }

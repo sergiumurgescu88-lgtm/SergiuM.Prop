@@ -306,7 +306,7 @@ export async function createAndBindYouTubeBroadcast(input: {
     method: 'POST',
     body: JSON.stringify({
       snippet: {
-        title: `AurumDesk RTMP - ${input.title.slice(0, 48)}`,
+        title: `PropPayouts Dashboard RTMP - ${input.title.slice(0, 48)}`,
       },
       cdn: {
         frameRate: '60fps',

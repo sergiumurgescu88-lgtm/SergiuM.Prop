@@ -144,7 +144,7 @@ export const endpoints: ServiceEndpoints = {
 };
 
 export const appConfig: AppConfig = {
-  appName: 'AurumDesk XAUUSD',
+  appName: 'PropPayouts Dashboard XAUUSD',
   defaultSymbol: 'XAUUSD',
   defaultTimeframe: '15m',
   contractSizeOz: 100,

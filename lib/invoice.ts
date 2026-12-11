@@ -27,7 +27,7 @@ export function generateInvoicePdfBuffer(
       .fillColor('#0F172A')
       .font('Helvetica-Bold')
       .fontSize(18)
-      .text('AurumDesk Markets Ltd.', 94, 46);
+      .text('PropPayouts Dashboard Markets Ltd.', 94, 46);
     doc
       .fillColor('#475569')
       .font('Helvetica')
@@ -165,7 +165,7 @@ export function generateInvoicePdfBuffer(
       .font('Helvetica')
       .fontSize(8.5)
       .text(
-        'Thank you for trading with AurumDesk. Invoices are settled in USD.',
+        'Thank you for trading with PropPayouts Dashboard. Invoices are settled in USD.',
         48,
         740,
         { align: 'center', width: 499 }

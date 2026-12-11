@@ -34,7 +34,7 @@ export function Footer({ onNavigate }: FooterProps) {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className="font-medium text-slate-700 dark:text-slate-300">
-            © 2026 AurumDesk Markets Ltd.
+            © 2026 PropPayouts Dashboard Markets Ltd.
           </span>
           <span aria-hidden="true">·</span>
           <span>Spot Gold (XAUUSD) Trading Terminal</span>

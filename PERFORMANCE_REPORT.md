@@ -1,8 +1,8 @@
-# AurumDesk XAUUSD — Performance Optimization Report & Implementation Plan
+# PropPayouts Dashboard XAUUSD — Performance Optimization Report & Implementation Plan
 
 ## 1. Executive Summary & Measured Before / After Metrics
 
-AurumDesk (`Vite 8.4.2 + React 19 + TypeScript + Express + WebSockets`) originally compiled into a single monolithic client bundle (`3.24 MB` JS) alongside `2.5 MB` of unoptimized portrait JPEGs, uncompressed HTTP responses, unthrottled WebSocket tick emissions, and eager loading of all 29 dashboard routes, charts, PDF exporters, and livestream tools.
+PropPayouts Dashboard (`Vite 8.4.2 + React 19 + TypeScript + Express + WebSockets`) originally compiled into a single monolithic client bundle (`3.24 MB` JS) alongside `2.5 MB` of unoptimized portrait JPEGs, uncompressed HTTP responses, unthrottled WebSocket tick emissions, and eager loading of all 29 dashboard routes, charts, PDF exporters, and livestream tools.
 
 The following optimizations were implemented and verified with production `vite build` output, live Express HTTP header checks, and TypeScript compilation (`tsc --noEmit`):
 
@@ -37,7 +37,7 @@ The following optimizations were implemented and verified with production `vite 
 - **Responsive Lazy `<picture>` Component (`/components/ui/OptimizedImage.tsx`)**:
   - Automatic `<source type="image/webp">` negotiation, `loading="lazy"` (`priority` -> `eager` + `fetchPriority="high"` for visible top-bar/sidebar avatars), `decoding="async"`, explicit intrinsic `width`/`height` for zero CLS, and `onError` initial fallback.
 - **Vector Brand Asset (`/public/icon.svg`, `/index.html`)**:
-  - Added an `874 B` SVG AurumDesk mark linked in `index.html`.
+  - Added an `874 B` SVG PropPayouts Dashboard mark linked in `index.html`.
 
 ### 2.3 Data Fetching, WebSocket Batching & Memoization
 - **100ms WebSocket Tick Batching (`/lib/websocket.ts`)**:
