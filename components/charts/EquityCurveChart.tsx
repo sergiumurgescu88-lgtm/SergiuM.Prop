@@ -41,25 +41,25 @@ const PERIOD_DAYS: Record<PeriodOption, number> = {
   All: 420,
 };
 
-function buildHistoricalEquitySeries(totalDays = 420): DailyEquityPoint[] {
+function buildHistoricalEquitySeries(totalDays = 420, targetEquity = 100000, targetBalance = 100000): DailyEquityPoint[] {
   const nowSec = Math.floor(Date.now() / 1000);
   const daySec = 86400;
   const alignedToday = nowSec - (nowSec % daySec);
 
   const pts: DailyEquityPoint[] = [];
-  let equity = 100_000;
+  let equity = targetEquity * 0.85;
   let peak = equity;
-  const ftmoBenchmark = 110_000; // 10% FTMO profit target benchmark
+  const ftmoBenchmark = targetEquity * 1.1;
 
   for (let i = 0; i < totalDays; i++) {
     const time = alignedToday - (totalDays - 1 - i) * daySec;
-    const wave = Math.sin(i / 11) * 420 + Math.cos(i / 27) * 280;
-    const pseudo = ((Math.sin(i * 19.37) + 1) * 0.5 - 0.44) * 950;
-    const dailyPnl = Number((wave * 0.45 + pseudo + 72).toFixed(2));
-    equity = Number(Math.max(92_000, equity + dailyPnl).toFixed(2));
+    const maxDailyMove = targetEquity * 0.015;
+    const wave = Math.sin(i / 11) * (maxDailyMove * 0.4) + Math.cos(i / 27) * (maxDailyMove * 0.3);
+    const pseudo = ((Math.sin(i * 19.37) + 1) * 0.5 - 0.44) * maxDailyMove;
+    const dailyPnl = Number((wave * 0.45 + pseudo + (targetEquity * 0.002)).toFixed(2));
+    equity = Number(Math.max(targetEquity * 0.7, equity + dailyPnl).toFixed(2));
     if (equity > peak) peak = equity;
-    const drawdownPct =
-      peak > 0 ? Number((((equity - peak) / peak) * 100).toFixed(2)) : 0;
+    const drawdownPct = peak > 0 ? Number((((equity - peak) / peak) * 100).toFixed(2)) : 0;
 
     pts.push({
       time,
@@ -67,13 +67,23 @@ function buildHistoricalEquitySeries(totalDays = 420): DailyEquityPoint[] {
       equity,
       benchmark: ftmoBenchmark,
       dailyPnl,
-      drawdownPct, // <= 0
+      drawdownPct,
     });
   }
+
+  if (pts.length > 0) {
+    const lastIdx = pts.length - 1;
+    const finalPnl = Number((targetEquity - pts[lastIdx].equity).toFixed(2));
+    pts[lastIdx].equity = targetEquity;
+    pts[lastIdx].dailyPnl = finalPnl;
+    if (targetEquity > peak) peak = targetEquity;
+    pts[lastIdx].drawdownPct = peak > 0 ? Number((((targetEquity - peak) / peak) * 100).toFixed(2)) : 0;
+  }
+
   return pts;
 }
 
-const FULL_SERIES = buildHistoricalEquitySeries(420);
+const DEFAULT_SERIES = buildHistoricalEquitySeries(420, 100000, 100000);
 
 export function EquityCurveChart() {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -81,6 +91,26 @@ export function EquityCurveChart() {
   const equitySeriesRef = useRef<ISeriesApi<'Area'> | null>(null);
   const benchmarkSeriesRef = useRef<ISeriesApi<'Line'> | null>(null);
   const drawdownSeriesRef = useRef<ISeriesApi<'Area'> | null>(null);
+
+  const [seriesData, setSeriesData] = useState<DailyEquityPoint[]>(DEFAULT_SERIES);
+
+  useEffect(() => {
+    const fetchAccount = async () => {
+      try {
+        const res = await fetch('/api/ctrader/account');
+        if (res.ok) {
+          const snap = await res.json();
+          if (snap.connected && snap.equity !== null) {
+            setSeriesData(buildHistoricalEquitySeries(420, snap.equity, snap.balance || snap.equity));
+            return;
+          }
+        }
+      } catch (e) {
+        console.error("Failed to fetch account", e);
+      }
+    };
+    fetchAccount();
+  }, []);
 
   const theme = useTradingStore((s) => s.theme);
   const isDark = theme === 'dark';
@@ -91,12 +121,12 @@ export function EquityCurveChart() {
 
   const visibleData = useMemo(() => {
     const count = PERIOD_DAYS[period];
-    return FULL_SERIES.slice(-count);
+    return seriesData.slice(-count);
   }, [period]);
 
   const pointByTime = useMemo(() => {
     const map = new Map<number, DailyEquityPoint>();
-    visibleData.forEach((p) => map.set(p.time, p));
+    seriesData.forEach((p) => map.set(p.time, p));
     return map;
   }, [visibleData]);
 
@@ -310,7 +340,7 @@ export function EquityCurveChart() {
     const canvas = chart.takeScreenshot(true, false);
     const link = document.createElement('a');
     link.href = canvas.toDataURL('image/png');
-    link.download = `aurumdesk-equity-curve-${period.toLowerCase()}.png`;
+    link.download = `propnightmare-equity-curve-${period.toLowerCase()}.png`;
     link.click();
   };
 
