@@ -127,9 +127,7 @@ npm run build
 
 
 
-In limba nativa, clar si usor de inteles :)
-
-# PropPayouts Dashboard
+# PropPayouts Dashboard  In limba nativa, clar si usor de inteles :)
 
 PropPayouts Dashboard este o platformă instituțională de trading și management pentru Spot Gold (XAUUSD), construită pentru a îndeplini cerințele stricte ale firmelor de tip prop-trading (ex: FTMO). Sistemul integrează feed-uri de preț în timp real prin cTrader Open API, analiză AI bazată pe Smart Money Concepts (SMC), simulare avansată de risc (Monte Carlo), motor de copy-trading cu reguli de protecție a drawdown-ului și un ecosistem complet de monetizare (abonamente, cursuri, indicatori, live streaming).
 
