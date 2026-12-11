@@ -1,7 +1,4 @@
-Here is the detailed `README.md` content in English,​ strictly based on the provided interface and technical architecture,︃ without hallucinated features or VPS commands.‭
-
-```markdown
-# PropPayouts Dashboard
+‭# PropPayouts Dashboard
 
 PropPayouts Dashboard is an institutional-grade trading and management platform for Spot Gold (XAUUSD), engineered to meet the strict requirements of prop-trading firms (e.g., FTMO). The system integrates real-time price feeds via cTrader Open API, AI-driven Smart Money Concepts (SMC) analysis, advanced risk simulation (Monte Carlo), a copy-trading engine with drawdown protection guardrails, and a comprehensive monetization ecosystem (subscriptions, courses, premium indicators, and live streaming).
 
