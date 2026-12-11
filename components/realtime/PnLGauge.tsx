@@ -12,15 +12,15 @@ import { cn } from '@/lib/utils';
 type GaugeMode = 'live' | 'warn82' | 'crit95';
 
 export const PnLGauge = memo(function PnLGauge() {
-  const { data: ftmoAccount } = useAccount();
+  const { data: g4Account } = useAccount();
   const liveSummary = useAccountSummary();
   const [mode, setMode] = useState<GaugeMode>('live');
 
-  const balance = ftmoAccount?.balance ?? 50_000;
-  const dailyLossLimitUsd = ftmoAccount?.dailyLossLimit ?? balance * 0.05;
+  const balance = g4Account?.balance ?? 100_000;
+  const dailyLossLimitUsd = g4Account?.dailyLossLimit ?? balance * 0.05;
 
   const liveDailyPnl =
-    (ftmoAccount?.dailyPnL ?? 450) + liveSummary.unrealizedPnl * 0.15;
+    (g4Account?.dailyPnL ?? 450) + liveSummary.unrealizedPnl * 0.15;
 
   const displayedDailyPnl =
     mode === 'warn82'

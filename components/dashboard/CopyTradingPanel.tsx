@@ -20,7 +20,7 @@ export function CopyTradingPanel() {
   const parsedRisk = Number.parseFloat(riskPerTrade);
   const riskError =
     !Number.isFinite(parsedRisk) || parsedRisk <= 0 || parsedRisk > 5
-      ? 'Enter a risk percentage between 0.10% and 5.00% for FTMO compliance.'
+      ? 'Enter a risk percentage between 0.10% and 5.00% for G4 Markets compliance.'
       : undefined;
 
   const handleSave = (e: FormEvent) => {
@@ -36,7 +36,7 @@ export function CopyTradingPanel() {
         <Card
           className="lg:col-span-2"
           title="Automated Copy Trading Rules"
-          subtitle="Mirror verified XAUUSD desk signals with FTMO daily drawdown guardrails"
+          subtitle="Mirror verified XAUUSD desk signals with G4 Markets daily drawdown guardrails"
           action={
             <Button
               variant="secondary"
@@ -84,7 +84,7 @@ export function CopyTradingPanel() {
               value={riskPerTrade}
               onChange={(e) => setRiskPerTrade(e.target.value)}
               error={riskError}
-              helperText="Recommended FTMO risk: 0.50% – 1.50%"
+              helperText="Recommended G4 risk: 0.50% – 1.50%"
             />
             <Input
               label="Max Daily Copied Trades"
@@ -116,7 +116,7 @@ export function CopyTradingPanel() {
       </Card>
 
       <Card
-        title="FTMO Guardrail Status"
+        title="G4 Markets Guardrail Status"
         subtitle="Real-time protection thresholds"
       >
         <div className="space-y-3 text-xs">
@@ -135,7 +135,7 @@ export function CopyTradingPanel() {
           <div className="flex items-center justify-between py-2 border-b border-slate-200 dark:border-[#2a2a2a]">
             <span className="text-slate-500 dark:text-slate-400">Account Leverage</span>
             <span className="font-mono tabular-nums font-semibold text-[#D97706] dark:text-[#FFD700]">
-              1:30 FTMO
+              1:30
             </span>
           </div>
           <div className="flex items-center justify-between py-2">

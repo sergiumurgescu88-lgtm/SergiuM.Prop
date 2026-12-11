@@ -131,7 +131,7 @@ export function SettingsPanel() {
 
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['xauusd', 'candles'] }),
-        queryClient.invalidateQueries({ queryKey: ['ftmo', 'account'] }),
+        queryClient.invalidateQueries({ queryKey: ['g4markets', 'account'] }),
         queryClient.invalidateQueries({ queryKey: ['trading', 'positions'] }),
       ]);
 
@@ -159,7 +159,7 @@ export function SettingsPanel() {
       if (res.status) setCtStatus(res.status);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['xauusd', 'candles'] }),
-        queryClient.invalidateQueries({ queryKey: ['ftmo', 'account'] }),
+        queryClient.invalidateQueries({ queryKey: ['g4markets', 'account'] }),
       ]);
       setCtFeedback({
         type: 'success',

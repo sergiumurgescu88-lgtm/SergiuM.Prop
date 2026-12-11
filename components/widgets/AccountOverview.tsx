@@ -12,12 +12,12 @@ import { formatCurrency, formatPercent } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 export const AccountOverview = memo(function AccountOverview() {
-  const { data: ftmoAccount, isLoading, isError, refetch } = useAccount();
+  const { data: g4Account, isLoading, isError, refetch } = useAccount();
   const liveSummary = useAccountSummary();
   const positions = useTradingStore((s) => s.positions);
   const [expanded, setExpanded] = useState(false);
 
-  // Auto-refresh FTMO telemetry every 5 seconds
+  // Auto-refresh G4 Markets telemetry every 5 seconds
   useEffect(() => {
     const interval = setInterval(() => {
       void refetch();
@@ -25,9 +25,9 @@ export const AccountOverview = memo(function AccountOverview() {
     return () => clearInterval(interval);
   }, [refetch]);
 
-  if (isLoading && !ftmoAccount) {
+  if (isLoading && !g4Account) {
     return (
-      <Card title="FTMO Account Overview">
+      <Card title="G4 Markets Account Overview">
         <div className="space-y-3 animate-pulse">
           <div className="h-16 rounded-lg bg-slate-200 dark:bg-[#242424]" />
           <div className="h-24 rounded-lg bg-slate-200 dark:bg-[#242424]" />
@@ -36,12 +36,12 @@ export const AccountOverview = memo(function AccountOverview() {
     );
   }
 
-  if (isError && !ftmoAccount) {
+  if (isError && !g4Account) {
     return (
-      <Card title="FTMO Account Overview">
+      <Card title="G4 Markets Account Overview">
         <div className="py-6 text-center space-y-3">
           <p className="text-xs text-red-500">
-            Failed to load FTMO account telemetry.
+            Failed to load G4 Markets account telemetry.
           </p>
           <Button
             size="sm"
@@ -56,25 +56,25 @@ export const AccountOverview = memo(function AccountOverview() {
     );
   }
 
-  const baseBalance = ftmoAccount?.balance ?? 50_000;
+  const baseBalance = g4Account?.balance ?? 100_000;
   const overallPnL =
-    (ftmoAccount?.overallPnL ?? 1234) + liveSummary.unrealizedPnl * 0.25;
+    (g4Account?.overallPnL ?? 1234) + liveSummary.unrealizedPnl * 0.25;
   const equity = baseBalance + overallPnL;
   const equityChangePct = (overallPnL / baseBalance) * 100;
-  const marginUsed = Math.max(liveSummary.marginUsed, ftmoAccount?.margin ?? 2500);
+  const marginUsed = Math.max(liveSummary.marginUsed, g4Account?.margin ?? 2500);
   const freeMargin = Math.max(0, equity - marginUsed);
   const marginRatioPct = Math.min(100, (marginUsed / baseBalance) * 100);
 
-  const dailyPnL = (ftmoAccount?.dailyPnL ?? 450) + liveSummary.unrealizedPnl * 0.15;
+  const dailyPnL = (g4Account?.dailyPnL ?? 450) + liveSummary.unrealizedPnl * 0.15;
   const dailyPnLPct = (dailyPnL / baseBalance) * 100;
 
-  const profitTargetUsd = ftmoAccount?.profitTarget ?? baseBalance * 0.1;
+  const profitTargetUsd = g4Account?.profitTarget ?? baseBalance * 0.1;
   const profitTargetPct = Math.min(
     100,
     Math.max(0, (overallPnL / profitTargetUsd) * 100)
   );
 
-  // Drawdown risk meter (0-10% max overall limit)
+  // Drawdown risk meter (0-7% max (G4 Rules) overall limit)
   const maxDrawdownPct = 10;
   const currentDrawdownPct = Number(
     Math.min(
@@ -94,18 +94,18 @@ export const AccountOverview = memo(function AccountOverview() {
       ? '#F59E0B'
       : '#EF4444';
 
-  const tradingDays = ftmoAccount?.tradingDays ?? 7;
+  const tradingDays = g4Account?.tradingDays ?? 7;
 
   return (
     <>
       <Card
-        title={ftmoAccount?.id?.startsWith('CT-') ? 'cTrader Account Overview' : 'FTMO Account Overview'}
-        subtitle={`${ftmoAccount?.id ?? 'FTMO-884120'} · Auto-refresh 5s`}
+        title={g4Account?.id?.startsWith('CT-') ? 'cTrader Account Overview' : 'G4 Markets Account Overview'}
+        subtitle={`${g4Account?.id ?? 'G4 Markets-884120'} · Auto-refresh 5s`}
         action={
           <button
             type="button"
             onClick={() => setExpanded(true)}
-            aria-label="Expand FTMO account details"
+            aria-label="Expand G4 Markets account details"
             className="flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-[#D97706] dark:hover:text-[#FFD700] hover:bg-slate-100 dark:hover:bg-white/[0.05] transition-colors"
           >
             <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -249,7 +249,7 @@ export const AccountOverview = memo(function AccountOverview() {
                     {currentDrawdownPct}%
                   </span>
                   <span className="text-[10px] text-slate-500 dark:text-slate-400">
-                    / 10% max
+                    / 7% max (G4 Rules)
                   </span>
                 </div>
               </div>
@@ -263,7 +263,7 @@ export const AccountOverview = memo(function AccountOverview() {
           <div className="pt-3 border-t border-slate-200 dark:border-[#2a2a2a]">
             <div className="flex items-center justify-between text-xs mb-1.5">
               <span className="text-slate-500 dark:text-slate-400">
-                10% Profit Target Progress
+                8% Profit Target Progress (Phase 1)
               </span>
               <span className="font-mono tabular-nums font-medium text-slate-900 dark:text-slate-100">
                 {profitTargetPct.toFixed(1)}% ({formatCurrency(Math.max(0, overallPnL))} /{' '}
@@ -280,7 +280,7 @@ export const AccountOverview = memo(function AccountOverview() {
         </div>
       </Card>
 
-      {/* Detailed FTMO Rules & Telemetry Dialog */}
+      {/* Detailed G4 Markets Rules & Telemetry Dialog */}
       <Dialog.Root open={expanded} onOpenChange={setExpanded}>
         <Dialog.Portal>
           <Dialog.Overlay className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs" />
@@ -288,11 +288,11 @@ export const AccountOverview = memo(function AccountOverview() {
             <div className="flex items-start justify-between gap-4 pb-4 border-b border-slate-200 dark:border-[#2a2a2a]">
               <div>
                 <Dialog.Title className="text-base font-semibold text-slate-900 dark:text-slate-100">
-                  FTMO Compliance &amp; Exposure Breakdown
+                  G4 Markets Compliance &amp; Exposure Breakdown
                 </Dialog.Title>
                 <Dialog.Description className="text-xs text-slate-500 dark:text-slate-400">
-                  Account {ftmoAccount?.id ?? 'FTMO-884120'} · Status:{' '}
-                  {ftmoAccount?.status ?? 'funded'}
+                  Account {g4Account?.id ?? 'G4 Markets-884120'} · Status:{' '}
+                  {g4Account?.status ?? 'funded'}
                 </Dialog.Description>
               </div>
               <Dialog.Close asChild>
@@ -312,7 +312,7 @@ export const AccountOverview = memo(function AccountOverview() {
                   Max Daily Loss Limit (5%)
                 </span>
                 <span className="font-mono tabular-nums text-slate-900 dark:text-slate-100">
-                  {formatCurrency(ftmoAccount?.dailyLossLimit ?? baseBalance * 0.05)}
+                  {formatCurrency(g4Account?.dailyLossLimit ?? baseBalance * 0.05)}
                 </span>
               </div>
               <div className="flex items-center justify-between py-2 border-b border-slate-200 dark:border-[#242424]">
@@ -320,7 +320,7 @@ export const AccountOverview = memo(function AccountOverview() {
                   Max Overall Loss Limit (10%)
                 </span>
                 <span className="font-mono tabular-nums text-slate-900 dark:text-slate-100">
-                  {formatCurrency(ftmoAccount?.maxLossLimit ?? baseBalance * 0.1)}
+                  {formatCurrency(g4Account?.maxLossLimit ?? baseBalance * 0.1)}
                 </span>
               </div>
               <div className="flex items-center justify-between py-2 border-b border-slate-200 dark:border-[#242424]">

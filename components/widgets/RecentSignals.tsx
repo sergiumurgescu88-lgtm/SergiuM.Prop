@@ -26,50 +26,7 @@ interface EnhancedSignal extends Signal {
   displayStatus: SignalStatus;
 }
 
-const EXTRA_SIGNAL_SAMPLES: EnhancedSignal[] = [
-  {
-    id: 'SIG-1044',
-    symbol: 'XAUUSD',
-    direction: 'buy',
-    entryPrice: 3702.0,
-    stopLoss: 3687.0,
-    takeProfit1: 3717.0,
-    takeProfit2: 3732.0,
-    takeProfit3: 3748.0,
-    confidence: 85,
-    timestamp: new Date(Date.now() - 2 * 60 * 1000).toISOString(),
-    source: 'AI',
-    displayStatus: 'Active',
-  },
-  {
-    id: 'SIG-1041',
-    symbol: 'XAUUSD',
-    direction: 'buy',
-    entryPrice: 3685.5,
-    stopLoss: 3673.0,
-    takeProfit1: 3699.0,
-    takeProfit2: 3712.0,
-    takeProfit3: 3725.0,
-    confidence: 79,
-    timestamp: new Date(Date.now() - 38 * 60 * 1000).toISOString(),
-    source: 'AI',
-    displayStatus: 'Hit TP1',
-  },
-  {
-    id: 'SIG-1037',
-    symbol: 'XAUUSD',
-    direction: 'sell',
-    entryPrice: 3714.8,
-    stopLoss: 3722.5,
-    takeProfit1: 3702.0,
-    takeProfit2: 3690.0,
-    takeProfit3: 3678.0,
-    confidence: 72,
-    timestamp: new Date(Date.now() - 190 * 60 * 1000).toISOString(),
-    source: 'manual',
-    displayStatus: 'Closed',
-  },
-];
+const EXTRA_SIGNAL_SAMPLES: EnhancedSignal[] = [];
 
 export const RecentSignals = memo(function RecentSignals() {
   const { data: fetchedSignals, isLoading } = useSignals();

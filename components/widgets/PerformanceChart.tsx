@@ -31,39 +31,33 @@ interface EquityDataPoint {
   tradeNote?: string;
 }
 
-const BASE_CAPITAL = 50_000;
-const FTMO_TARGET_10_PCT = 55_000;
+const BASE_CAPITAL = 100_000;
+const G4_TARGET_8_PCT = 108_000;
 
 const DAILY_30_DATA: EquityDataPoint[] = [
-  { label: 'D01', equity: 50000, pnl: 0, drawdownPct: 0, drawdownBand: 50000 },
-  { label: 'D03', equity: 50420, pnl: 420, drawdownPct: 0, drawdownBand: 50420 },
-  { label: 'D05', equity: 50180, pnl: -240, drawdownPct: 0.48, drawdownBand: 50420 },
-  { label: 'D07', equity: 50890, pnl: 710, drawdownPct: 0, drawdownBand: 50890, tradeNote: '+$710 Long XAU' },
-  { label: 'D09', equity: 50310, pnl: -580, drawdownPct: 1.14, drawdownBand: 50890 },
-  { label: 'D11', equity: 49940, pnl: -370, drawdownPct: 1.87, drawdownBand: 50890, tradeNote: '-$370 FOMC Stop' },
-  { label: 'D13', equity: 50680, pnl: 740, drawdownPct: 0.41, drawdownBand: 50890 },
-  { label: 'D15', equity: 51340, pnl: 660, drawdownPct: 0, drawdownBand: 51340 },
-  { label: 'D17', equity: 51920, pnl: 580, drawdownPct: 0, drawdownBand: 51920 },
-  { label: 'D19', equity: 51480, pnl: -440, drawdownPct: 0.85, drawdownBand: 51920 },
-  { label: 'D21', equity: 52390, pnl: 910, drawdownPct: 0, drawdownBand: 52390, tradeNote: '+$910 NY Breakout' },
-  { label: 'D24', equity: 52980, pnl: 590, drawdownPct: 0, drawdownBand: 52980 },
-  { label: 'D27', equity: 53420, pnl: 440, drawdownPct: 0, drawdownBand: 53420 },
-  { label: 'D30', equity: 54180, pnl: 760, drawdownPct: 0, drawdownBand: 54180, tradeNote: '+$760 CPI Long' },
+  { label: 'D01', equity: 100000, pnl: 0, drawdownPct: 0, drawdownBand: 100000 },
+  { label: 'D03', equity: 100420, pnl: 420, drawdownPct: 0, drawdownBand: 100420 },
+  { label: 'D05', equity: 100180, pnl: -240, drawdownPct: 0.48, drawdownBand: 100420 },
+  { label: 'D07', equity: 100890, pnl: 710, drawdownPct: 0, drawdownBand: 100890, tradeNote: '+$710 Long XAU' },
+  { label: 'D09', equity: 100310, pnl: -580, drawdownPct: 1.14, drawdownBand: 100890 },
+  { label: 'D11', equity: 99940, pnl: -370, drawdownPct: 1.87, drawdownBand: 100890, tradeNote: '-$370 FOMC Stop' },
+  { label: 'D13', equity: 100680, pnl: 740, drawdownPct: 0.41, drawdownBand: 100890 },
+  { label: 'D15', equity: 101340, pnl: 660, drawdownPct: 0, drawdownBand: 101340 },
+  { label: 'D17', equity: 101920, pnl: 580, drawdownPct: 0, drawdownBand: 101920 },
+  { label: 'D19', equity: 101480, pnl: -440, drawdownPct: 0.85, drawdownBand: 101920 },
+  { label: 'D21', equity: 102390, pnl: 910, drawdownPct: 0, drawdownBand: 102390, tradeNote: '+$910 NY Breakout' },
+  { label: 'D24', equity: 102980, pnl: 590, drawdownPct: 0, drawdownBand: 102980 },
+  { label: 'D27', equity: 103420, pnl: 440, drawdownPct: 0, drawdownBand: 103420 },
+  { label: 'D30', equity: 104180, pnl: 760, drawdownPct: 0, drawdownBand: 104180, tradeNote: '+$760 CPI Long' },
 ];
 
 const WEEKLY_DATA: EquityDataPoint[] = [
-  { label: 'Wk 1', equity: 50420, pnl: 420, drawdownPct: 0.5, drawdownBand: 50600 },
-  { label: 'Wk 2', equity: 50890, pnl: 470, drawdownPct: 1.8, drawdownBand: 51200, tradeNote: '+$710 Long XAU' },
-  { label: 'Wk 3', equity: 52390, pnl: 1500, drawdownPct: 0.8, drawdownBand: 52550, tradeNote: '+$910 NY Breakout' },
-  { label: 'Wk 4', equity: 54180, pnl: 1790, drawdownPct: 0, drawdownBand: 54180 },
-];
+  { label: 'D01', equity: 100000, pnl: 0, drawdownPct: 0, drawdownBand: 100000 },
+]
 
 const MONTHLY_DATA: EquityDataPoint[] = [
-  { label: 'Sep', equity: 50950, pnl: 950, drawdownPct: 1.2, drawdownBand: 51300 },
-  { label: 'Oct', equity: 52120, pnl: 1170, drawdownPct: 0.9, drawdownBand: 52400 },
-  { label: 'Nov', equity: 53480, pnl: 1360, drawdownPct: 0.6, drawdownBand: 53680, tradeNote: '+$1,360 Nov Swing' },
-  { label: 'Dec', equity: 54180, pnl: 700, drawdownPct: 0, drawdownBand: 54180 },
-];
+  { label: 'D01', equity: 100000, pnl: 0, drawdownPct: 0, drawdownBand: 100000 },
+]
 
 export const PerformanceChart = memo(function PerformanceChart() {
   const [horizon, setHorizon] = useState<Horizon>('Daily');
@@ -129,8 +123,6 @@ export const PerformanceChart = memo(function PerformanceChart() {
 
   return (
     <Card
-      title="30-Day Equity Curve & Drawdown"
-      subtitle={`FTMO 10% Target ($${FTMO_TARGET_10_PCT.toLocaleString()}) · Base $${BASE_CAPITAL.toLocaleString()}`}
       action={
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1 rounded-lg bg-slate-100 dark:bg-[#121212] p-1 border border-slate-200 dark:border-[#2a2a2a]">
@@ -170,6 +162,10 @@ export const PerformanceChart = memo(function PerformanceChart() {
         </div>
       }
     >
+      <div className="mb-3">
+        <h3 className="text-base font-semibold text-slate-900 dark:text-white">30-Day Equity Curve & Drawdown</h3>
+        <p className="text-lg font-bold text-[#FFD700] mt-1">G4 Markets Phase 1 Target (8%) ($108,000) · Base $100,000</p>
+      </div>
       <div ref={chartContainerRef} className="h-72 w-full">
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart
@@ -236,11 +232,11 @@ export const PerformanceChart = memo(function PerformanceChart() {
               }}
             />
             <ReferenceLine
-              y={FTMO_TARGET_10_PCT}
+              y={G4_TARGET_8_PCT}
               stroke="#10B981"
               strokeDasharray="5 5"
               label={{
-                value: 'FTMO 10% Target ($55k)',
+                value: 'G4 Phase 1 Target ($108k)',
                 position: 'insideTopRight',
                 fill: '#10B981',
                 fontSize: 11,

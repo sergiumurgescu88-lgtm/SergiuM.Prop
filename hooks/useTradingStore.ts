@@ -1,6 +1,7 @@
 'use client';
 
 import { create } from 'zustand';
+import { persist, createJSONStorage } from 'zustand/middleware';
 import type {
   AccountTier,
   NavRoute,
@@ -59,7 +60,10 @@ interface TradingState {
   }) => void;
 }
 
-export const useTradingStore = create<TradingState>((set, get) => ({
+export const useTradingStore = create<TradingState>()(
+  persist(
+    (set, get) => ({
+
   activeRoute: 'overview',
   theme: 'dark',
   timeframe: '15m',
@@ -286,11 +290,21 @@ export const useTradingStore = create<TradingState>((set, get) => ({
         typeof snapshot.leverage === 'number' && Number.isFinite(snapshot.leverage)
           ? snapshot.leverage
           : state.leverage,
-      positions: Array.isArray(snapshot.positions)
-        ? snapshot.positions
-        : state.positions,
-      pendingOrders: Array.isArray(snapshot.pendingOrders)
-        ? snapshot.pendingOrders
-        : state.pendingOrders,
+      // positions și pendingOrders sunt simulate local — NU le suprascriem din snapshot
     })),
-}));
+    }),
+    {
+      name: 'prop-payouts-trading',
+      storage: createJSONStorage(() => localStorage),
+      partialize: (state) => ({
+        positions: state.positions,
+        pendingOrders: state.pendingOrders,
+        tradeHistory: state.tradeHistory,
+        notifications: state.notifications,
+        accountBaseBalance: state.accountBaseBalance,
+        leverage: state.leverage,
+        accountTier: state.accountTier,
+      }),
+    }
+  )
+);
