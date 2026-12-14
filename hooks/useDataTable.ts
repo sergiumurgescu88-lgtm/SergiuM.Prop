@@ -49,46 +49,9 @@ export function useDataTable<T extends { id: string }>({
   const [limit, setLimit] = useState<number>(initialPageSize);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
-  // Hydrate initial state from URL search params when persistKey is provided
-  useEffect(() => {
-    if (!persistKey || typeof window === 'undefined') return;
-    const params = new URLSearchParams(window.location.search);
-    const urlSort = params.get(`${persistKey}_sort`);
-    const urlDir = params.get(`${persistKey}_dir`);
-    const urlPage = Number(params.get(`${persistKey}_page`));
-    const urlLimit = Number(params.get(`${persistKey}_limit`));
-    const urlQuery = params.get(`${persistKey}_q`);
+  // URL sync disabled — state is now internal only (clean URLs)
 
-    if (urlSort) setSortKey(urlSort);
-    if (urlDir === 'asc' || urlDir === 'desc') setSortDirection(urlDir);
-    if (Number.isFinite(urlPage) && urlPage >= 1) setPage(urlPage);
-    if (Number.isFinite(urlLimit) && [10, 25, 50, 100].includes(urlLimit)) {
-      setLimit(urlLimit);
-    }
-    if (urlQuery) setSearchQuery(urlQuery);
-  }, [persistKey]);
-
-  // Persist active state back to URL search params
-  useEffect(() => {
-    if (!persistKey || typeof window === 'undefined') return;
-    const params = new URLSearchParams(window.location.search);
-
-    if (sortKey) params.set(`${persistKey}_sort`, sortKey);
-    else params.delete(`${persistKey}_sort`);
-
-    params.set(`${persistKey}_dir`, sortDirection);
-    params.set(`${persistKey}_page`, String(page));
-    params.set(`${persistKey}_limit`, String(limit));
-
-    if (searchQuery) params.set(`${persistKey}_q`, searchQuery);
-    else params.delete(`${persistKey}_q`);
-
-    const qs = params.toString();
-    const nextUrl = qs
-      ? `${window.location.pathname}?${qs}`
-      : window.location.pathname;
-    window.history.replaceState(null, '', nextUrl);
-  }, [persistKey, sortKey, sortDirection, page, limit, searchQuery]);
+  // URL sync disabled — state is now internal only (clean URLs)
 
   const filteredRows = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();

@@ -188,6 +188,7 @@ import { generateNginxRtmpConfig } from './lib/multiStream.ts';
 import { publishRecordingVodToYouTube } from './lib/streamRecording.ts';
 import type { SubscriptionTier } from './types/index.ts';
 import type { Timeframe } from './types/trading.ts';
+import { startExecutor, stopExecutor, getExecutorStatus } from './lib/strategyExecutor.ts';
 import { ctraderManager } from './lib/ctrader.ts';
 import { generateHistoricalCandles } from './lib/market-engine.ts';
 import { compressionMiddleware } from './lib/compressionMiddleware.ts';
@@ -2627,6 +2628,124 @@ app.post('/api/ctrader/disconnect', (req, res) => {
   }
   ctraderManager.disconnect();
   res.json({ ok: true, status: ctraderManager.getStatus() });
+});
+
+/* ============================================================================
+ * cTrader Order Execution (NEW - Auto Executor)
+ * ========================================================================== */
+
+app.post('/api/ctrader/order', async (req, res) => {
+  if (!isMutationOriginAllowed(req)) {
+    res.status(403).json({ error: 'Forbidden request origin.' });
+    return;
+  }
+
+  const schema = z.object({
+    side: z.enum(['BUY', 'SELL']),
+    volumeLots: z.number().positive().max(100),
+    stopLossPips: z.number().positive().max(10000),
+    takeProfitPips: z.number().positive().max(20000),
+    symbolId: z.number().positive().optional(),
+  });
+
+  const parsed = schema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid order parameters.', details: parsed.error.flatten() });
+    return;
+  }
+
+  try {
+    const { side, volumeLots, stopLossPips, takeProfitPips } = parsed.data;
+    const symbolId = parsed.data.symbolId ?? (ctraderManager as any).xauSymbolId;
+
+    if (!symbolId) {
+      res.status(400).json({ error: 'Symbol ID not available. Connect to cTrader first.' });
+      return;
+    }
+
+    // Conversie pips → relativeStopLoss/relativeTakeProfit (1/100000 de preț)
+    // Pentru XAUUSD cu 2 zecimale: 1 pip = 0.01 = 1000 în unități de 1/100000
+    const digits = (ctraderManager as any).xauDigits ?? 2;
+    const pipUnit = Math.pow(10, 5 - digits); // 1000 pentru 2 zecimale
+    const relativeStopLoss = Math.round(stopLossPips * pipUnit);
+    const relativeTakeProfit = Math.round(takeProfitPips * pipUnit);
+
+    console.log('[API] Placing order:', { side, volumeLots, stopLossPips, takeProfitPips, relativeStopLoss, relativeTakeProfit });
+
+    const result = await (ctraderManager as any).placeOrder({
+      symbolId,
+      side,
+      volumeLots,
+      relativeStopLoss,
+      relativeTakeProfit,
+    });
+
+    res.json({ ok: true, result });
+  } catch (err) {
+    console.error('[API] Order placement failed:', err);
+    res.status(500).json({ error: err instanceof Error ? err.message : 'Order placement failed.' });
+  }
+});
+
+app.post('/api/ctrader/close', async (req, res) => {
+  if (!isMutationOriginAllowed(req)) {
+    res.status(403).json({ error: 'Forbidden request origin.' });
+    return;
+  }
+
+  const schema = z.object({
+    positionId: z.number().positive(),
+    volumeLots: z.number().positive().max(100).optional(),
+  });
+
+  const parsed = schema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid close parameters.', details: parsed.error.flatten() });
+    return;
+  }
+
+  try {
+    const { positionId, volumeLots } = parsed.data;
+    const defaultVolume = volumeLots ?? 0.01;
+
+    console.log('[API] Closing position:', { positionId, volumeLots: defaultVolume });
+
+    const result = await (ctraderManager as any).closePosition({
+      positionId,
+      volumeLots: defaultVolume,
+    });
+
+    res.json({ ok: true, result });
+  } catch (err) {
+    console.error('[API] Position close failed:', err);
+    res.status(500).json({ error: err instanceof Error ? err.message : 'Position close failed.' });
+  }
+});
+
+/* ============================================================================
+ * Strategy Executor Control (Auto Trading Bot)
+ * ========================================================================== */
+
+app.post('/api/executor/start', (req, res) => {
+  if (!isMutationOriginAllowed(req)) {
+    res.status(403).json({ error: 'Forbidden request origin.' });
+    return;
+  }
+  startExecutor();
+  res.json({ ok: true, status: getExecutorStatus() });
+});
+
+app.post('/api/executor/stop', (req, res) => {
+  if (!isMutationOriginAllowed(req)) {
+    res.status(403).json({ error: 'Forbidden request origin.' });
+    return;
+  }
+  stopExecutor();
+  res.json({ ok: true, status: getExecutorStatus() });
+});
+
+app.get('/api/executor/status', (_req, res) => {
+  res.json(getExecutorStatus());
 });
 
 /* ============================================================================
