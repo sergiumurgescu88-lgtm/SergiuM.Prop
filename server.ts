@@ -2564,10 +2564,11 @@ app.get('/api/market/candles', async (req, res) => {
     return;
   }
 
-  const latest = ctraderManager.getLatestQuote();
-  res.json({
-    candles: generateHistoricalCandles(tf, count, latest.quote.mid),
-    source: 'fallback',
+  // NO FALLBACK: Returnăm eroare când cTrader nu e conectat
+  res.status(503).json({
+    error: 'cTrader not connected. Live data unavailable.',
+    candles: [],
+    source: 'unavailable',
   });
 });
 
