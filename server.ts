@@ -2580,6 +2580,35 @@ app.get('/api/ctrader/account', (_req, res) => {
   res.json(ctraderManager.getAccountSnapshot());
 });
 
+
+// ═══════════════════════════════════════════════════════════════
+// KRONOS PREDICTION PROXY
+// ═══════════════════════════════════════════════════════════════
+let predictionCache: { data: any; timestamp: number } | null = null;
+const PREDICTION_CACHE_TTL = 300_000; // 5 minute
+
+app.get('/api/prediction', async (req, res) => {
+  const timeframe = (req.query.timeframe as string) || 'M15';
+  const predLen = parseInt(req.query.pred_len as string) || 12;
+
+  // Check cache
+  if (predictionCache && (Date.now() - predictionCache.timestamp) < PREDICTION_CACHE_TTL) {
+    return res.json({ ...predictionCache.data, cached: true });
+  }
+
+  try {
+    const resp = await fetch(`http://localhost:3012/predict?timeframe=${timeframe}&pred_len=${predLen}&use_cache=false`);
+    if (!resp.ok) {
+      return res.status(502).json({ error: 'Kronos service unavailable' });
+    }
+    const data = await resp.json();
+    predictionCache = { data, timestamp: Date.now() };
+    res.json({ ...data, cached: false });
+  } catch (err) {
+    res.status(503).json({ error: 'Kronos service error', detail: String(err) });
+  }
+});
+
 app.post('/api/ctrader/connect', async (req, res) => {
   if (!isMutationOriginAllowed(req)) {
     res.status(403).json({ error: 'Forbidden request origin.' });
@@ -2976,7 +3005,7 @@ async function startServer() {
     });
   });
 
-  httpServer.listen(port, '0.0.0.0', () => {
+    httpServer.listen(port, '0.0.0.0', () => {
     console.log(`Server listening on http://0.0.0.0:${port}`);
   });
 }

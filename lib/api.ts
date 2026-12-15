@@ -781,3 +781,13 @@ export async function submitOrderToDesk(
     orderId: placed.id,
   };
 }
+
+
+// ═══════════════════════════════════════════════════════════════
+// KRONOS PREDICTION
+// ═══════════════════════════════════════════════════════════════
+export async function fetchPrediction(timeframe: string = 'M15', predLen: number = 12): Promise<any> {
+  const res = await fetch(`/api/prediction?timeframe=${encodeURIComponent(timeframe)}&pred_len=${predLen}`);
+  if (!res.ok) throw new Error('Prediction unavailable');
+  return res.json();
+}

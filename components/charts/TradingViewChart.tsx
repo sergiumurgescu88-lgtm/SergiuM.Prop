@@ -47,6 +47,7 @@ import {
 } from '@/components/modals/SignalDetailModal';
 import { AlertModal } from '@/components/modals/AlertModal';
 import { useChartData } from '@/hooks/useChartData';
+import { fetchPrediction } from '@/lib/api';
 import { useTradingStore } from '@/hooks/useTradingStore';
 import {
   calculateBollingerBands,
@@ -88,11 +89,13 @@ export function TradingViewChart({ height = 480 }: TradingViewChartProps) {
   const chartRef = useRef<IChartApi | null>(null);
   const mainSeriesRef = useRef<ISeriesApi<SeriesType, Time> | null>(null);
   const volumeSeriesRef = useRef<ISeriesApi<'Histogram', Time> | null>(null);
+  const kronosSeriesRef = useRef<ISeriesApi<'Candlestick', Time> | null>(null);
   const overlaySeriesRefs = useRef<Array<ISeriesApi<SeriesType, Time>>>([]);
   const rsiPaneRef = useRef<IPaneApi<Time> | null>(null);
   const macdPaneRef = useRef<IPaneApi<Time> | null>(null);
   const latestCandleRef = useRef<CandlePoint | null>(null);
   const tickRafRef = useRef<number | null>(null);
+  const lastRolloverRef = useRef<number>(0);
   const drawRafRef = useRef<number | null>(null);
 
   const timeframe = useTradingStore((s) => s.timeframe);
@@ -102,6 +105,7 @@ export function TradingViewChart({ height = 480 }: TradingViewChartProps) {
   const positions = useTradingStore((s) => s.positions);
 
   const { data: candles, isLoading, isError, refetch } = useChartData(timeframe);
+  const [kronosData, setKronosData] = useState<any[]>([]);
 
   const [chartType, setChartType] = useState<ChartType>('candlestick');
   const [indicators, setIndicators] = useState<IndicatorConfig>(DEFAULT_INDICATORS);
@@ -412,7 +416,61 @@ export function TradingViewChart({ height = 480 }: TradingViewChartProps) {
 
     latestCandleRef.current = candles[candles.length - 1] ?? null;
     chart.timeScale().fitContent();
+
   }, [candles, chartType, chartReady, settings.upColor, settings.downColor]);
+
+  // Fetch Kronos predictions (la mount + refresh la 5 minute)
+  useEffect(() => {
+    let cancelled = false;
+    const fetchKronos = async () => {
+      try {
+        const pred = await fetchPrediction('M15', 12);
+        if (!cancelled && pred?.data?.length > 0) {
+          setKronosData(pred.data);
+        }
+      } catch (err) {
+        // Silențios — Kronos e opțional
+      }
+    };
+    fetchKronos();
+    const interval = setInterval(fetchKronos, 300_000);
+    return () => { cancelled = true; clearInterval(interval); };
+  }, []);
+
+  // Render Kronos prediction series (separate useEffect — se re-execută când kronosData se schimbă)
+  useEffect(() => {
+    const chart = chartRef.current;
+    if (!chart || isChartObjectDisposed(chart)) return;
+
+    // Curățăm seria veche
+    if (kronosSeriesRef.current && !isChartObjectDisposed(kronosSeriesRef.current)) {
+      chart.removeSeries(kronosSeriesRef.current);
+      kronosSeriesRef.current = null;
+    }
+
+    if (kronosData.length > 0) {
+      const ks = chart.addSeries(CandlestickSeries, {
+        upColor: 'rgba(59, 130, 246, 0.35)',
+        downColor: 'rgba(239, 68, 68, 0.35)',
+        borderUpColor: 'rgba(59, 130, 246, 0.5)',
+        borderDownColor: 'rgba(239, 68, 68, 0.5)',
+        wickUpColor: 'rgba(59, 130, 246, 0.5)',
+        wickDownColor: 'rgba(239, 68, 68, 0.5)',
+      });
+      ks.setData(
+        kronosData.map((c: any) => ({
+          time: c.time as UTCTimestamp,
+          open: c.open,
+          high: c.high,
+          low: c.low,
+          close: c.close,
+        }))
+      );
+      kronosSeriesRef.current = ks;
+    }
+  }, [kronosData]);
+
+
 
   // Manage Indicator Overlays & Sub-Panes (SMA, EMA, Bollinger, RSI, MACD)
   useEffect(() => {
@@ -564,6 +622,7 @@ export function TradingViewChart({ height = 480 }: TradingViewChartProps) {
   }, [candles, indicators, chartReady]);
 
   // Debounced / rAF-throttled real-time WebSocket candle updates
+  const TF_SECONDS: Record<string, number> = { '1m': 60, '5m': 300, '15m': 900, '1H': 3600, '4H': 14400, '1D': 86400, '1W': 604800 };
   useEffect(() => {
     const latest = latestCandleRef.current;
     const primary = mainSeriesRef.current;
@@ -585,11 +644,34 @@ export function TradingViewChart({ height = 480 }: TradingViewChartProps) {
       const curLatest = latestCandleRef.current;
       if (!curLatest) return;
 
+      // Detectează rollover: a început un nou bar?
+      const tfSeconds = TF_SECONDS[timeframe] ?? 60;
+      const nowSec = Math.floor(Date.now() / 1000);
+      const currentBarStart = nowSec - (nowSec % tfSeconds);
+      let workingLatest = curLatest;
+      if (currentBarStart > (curLatest.time as number)) {
+        // Sintetizăm local bar-ul forming (backend-ul nu trimite forming)
+        workingLatest = {
+          time: currentBarStart as UTCTimestamp,
+          open: quote.mid,
+          high: quote.mid,
+          low: quote.mid,
+          close: quote.mid,
+          volume: 0,
+        };
+        latestCandleRef.current = workingLatest;
+        // Refetch o singură dată pe bar (background)
+        if (nowSec - lastRolloverRef.current > tfSeconds) {
+          lastRolloverRef.current = nowSec;
+          void refetch();
+        }
+      }
+
       const updated: CandlePoint = {
-        ...curLatest,
+        ...workingLatest,
         close: quote.mid,
-        high: Math.max(curLatest.high, quote.mid),
-        low: Math.min(curLatest.low, quote.mid),
+        high: Math.max(workingLatest.high, quote.mid),
+        low: Math.min(workingLatest.low, quote.mid),
       };
       latestCandleRef.current = updated;
 
@@ -615,7 +697,7 @@ export function TradingViewChart({ height = 480 }: TradingViewChartProps) {
         tickRafRef.current = null;
       }
     };
-  }, [quote.mid, chartType]);
+  }, [quote.mid, chartType, timeframe, refetch]);
 
   // Markers & Price Lines derived from open positions, AI signals & Macro News
   const { markers, priceLines } = useMemo(() => {
@@ -940,6 +1022,7 @@ export function TradingViewChart({ height = 480 }: TradingViewChartProps) {
     const chart = chartRef.current;
     if (!chart || isChartObjectDisposed(chart)) return;
     chart.timeScale().fitContent();
+
   };
 
   const handleGoToLatest = () => {
