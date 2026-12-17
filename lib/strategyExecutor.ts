@@ -1,6 +1,6 @@
 /**
  * Strategy Executor - FTMO 10k 2-Step Optimized
- * XAUUSD | EMA 20/42 + BOS + Kronos AI filter
+ * XAUUSD | EMA 9/21 (fast/slow) + BOS + Kronos AI filter
  * Phase 1: 0.03 lot ($45 risc) | Phase 2: 0.02 lot ($30 risc)
  */
 
@@ -10,8 +10,8 @@ const FTMO_CONFIG = {
   phase: 1,
   phase1Lots: 0.03,   // Risc $45/trade (0.45% din 10k) - 11 gloante
   phase2Lots: 0.02,   // Risc $30/trade (0.30% din 10k) - 15 gloante
-  defaultSLPips: 200, // Backtest validated ($60 risc) // $15 SL pe Gold
-  defaultTPPips: 400, // Backtest validated ($120 profit) // $30 TP (R:R 1:2)
+  defaultSLPips: 200, // Backtest validated ($60 risc) // $20 SL (200 pips @ 0.05 lot) pe Gold
+  defaultTPPips: 400, // Backtest validated ($120 profit) // $40 TP (400 pips @ 0.05 lot) (R:R 1:2)
   dailyLossLimit: 500,
   dailyLossBuffer: 50,
   maxTradesPerDay: 3,
@@ -231,9 +231,9 @@ async function checkForSignals(): Promise<void> {
   let signal: 'BUY' | 'SELL' | null = null;
   let reason = '';
   if (ema20Last > ema42Last && ema20Prev <= ema42Prev && bos === 'BUY') {
-    signal = 'BUY'; reason = 'EMA 20/42 crossover + BOS BUY';
+    signal = 'BUY'; reason = 'EMA 9/21 (fast/slow) crossover + BOS BUY';
   } else if (ema20Last < ema42Last && ema20Prev >= ema42Prev && bos === 'SELL') {
-    signal = 'SELL'; reason = 'EMA 20/42 crossover + BOS SELL';
+    signal = 'SELL'; reason = 'EMA 9/21 (fast/slow) crossover + BOS SELL';
   }
   if (!signal) {
     console.log('[Executor] ℹ️ Fără semnal clar (EMA + BOS).');

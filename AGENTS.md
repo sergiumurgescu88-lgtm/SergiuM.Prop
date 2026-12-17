@@ -104,15 +104,15 @@
 - **265 fișiere** TypeScript/TSX
 - **64,607 linii de cod**
 - **239 MB** (fără node_modules)
-- **30 pagini** funcționale
-- **80+ componente** reutilizabile
-- **63 fișiere** logică backend
-- **50+ endpoint-uri** API
+- **31 pagini** funcționale
+- **124 componente** reutilizabile
+- **50 fișiere lib** logică backend
+- **46 endpoint-uri API** API
 
 ### Structura directoarelor:
-- app/ (30 pagini Next.js + 50 API routes)
-- components/ (80+ componente: layout, dashboard, widgets, charts, chat, realtime, livestream, visualizations, ui, forms, tables, modals)
-- lib/ (63 fișiere: aiChat 42KB, ctrader 32KB, copyTrading 44KB, livestreamStore 39KB, backtestEngine 25KB, strategyExecutor 12KB, indicators 9KB, websocket 20KB, patternRecognition 16KB)
+- app/ (31 pagini Next.js + 50 API routes)
+- components/ (124 componente: layout, dashboard, widgets, charts, chat, realtime, livestream, visualizations, ui, forms, tables, modals)
+- lib/ (50 fișiere lib: aiChat 42KB, ctrader 32KB, copyTrading 44KB, livestreamStore 39KB, backtestEngine 25KB, strategyExecutor 12KB, indicators 9KB, websocket 20KB, patternRecognition 16KB)
 - contexts/ (AuthContext)
 - AGENTS.md (acest fișier)
 - SOUL.md (personalitatea Hermes)
