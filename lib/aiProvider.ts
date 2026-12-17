@@ -33,7 +33,7 @@ export function resolveActiveAIProvider(): {
   if (openRouterKey) {
     return {
       provider: 'openrouter',
-      model: process.env['OPENROUTER_MODEL']?.trim() || 'openai/gpt-4o',
+      model: process.env['OPENROUTER_MODEL']?.trim() || 'anthropic/claude-haiku-5.5',
     };
   }
 
@@ -41,7 +41,7 @@ export function resolveActiveAIProvider(): {
   if (openAiKey) {
     return {
       provider: 'openai',
-      model: process.env['OPENAI_MODEL']?.trim() || 'gpt-4o',
+      model: process.env['OPENAI_MODEL']?.trim() || 'anthropic/claude-haiku-5.5',
     };
   }
 

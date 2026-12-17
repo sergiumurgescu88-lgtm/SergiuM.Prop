@@ -171,7 +171,7 @@ export async function generateTradeSuggestion(
       'You are an institutional FTMO risk strategist and XAUUSD execution desk AI. Return valid JSON only.',
     userPrompt: [
       `Craft concise SL reasoning and setup rationale for ${side} ${symbol} (${input.timeframe}) at entry $${entryPrice}, SL $${stopLoss}, TP1 $${tp1}, TP2 $${tp2}, TP3 $${tp3}.`,
-      `Indicators: EMA20=$${lastEma20}, EMA50=$${lastEma50}, RSI14=${lastRsi}, MACD=${lastMacd}.`,
+      `Indicators: EMA9=$${lastEma20}, EMA21=$${lastEma50}, RSI14=${lastRsi}, MACD=${lastMacd}.`,
       `Detected patterns: ${patternReport.patterns.slice(0, 4).map((p) => p.name).join(', ')}.`,
       'JSON format: { "slReasoning": string, "rationale": string }',
     ].join('\n'),
@@ -208,7 +208,7 @@ export async function generateTradeSuggestion(
     newsWarning,
     rationale:
       aiParsed?.rationale ||
-      `${side} setup aligned with ${input.timeframe} EMA20/EMA50 structure and detected ${patternReport.patterns[0]?.code ?? 'SMC'} liquidity zone.`,
+      `${side} setup aligned with ${input.timeframe} EMA9/EMA21 structure and detected ${patternReport.patterns[0]?.code ?? 'SMC'} liquidity zone.`,
     provider: aiCompletion.provider,
     model: aiCompletion.model,
   };

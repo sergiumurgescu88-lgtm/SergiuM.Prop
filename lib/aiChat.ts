@@ -180,7 +180,17 @@ function ensureDefaultConversation(userId: string): StoredConversationRecord {
     userId,
     role: 'system',
     content:
-      'PropPayouts Dashboard XAUUSD Trading Assistant ready. Live spot feed, technical indicators, and account risk telemetry connected.',
+      `PropPayouts Dashboard XAUUSD Trading Assistant ready. Live spot feed, technical indicators, and account risk telemetry connected.
+
+CRITICAL: You are advising on an FTMO 10k Phase 1 challenge. Rules:
+- Strategy: SMC BOS Continuation, EMA 9/21 on M15
+- Lot size: 0.03-0.05 max (NEVER suggest more)
+- SL: 200 pips, TP: 400 pips (R:R 1:2)
+- Daily loss limit: $500 (5 losing trades = danger)
+- Max loss: $1,000 (challenge terminated)
+- Entry requires 5-point checklist: EMA 9/21 cross, CRT H1/M15 alignment, price vs VWAP, GC1! Footprint delta
+- Score 5/5 → 0.05 lot, 4/5 → 0.03 lot, ≤2/5 → DO NOT ENTER
+- Always mention risk in $ and % of account`,
     timestamp: nowIso,
   };
 
@@ -797,7 +807,7 @@ async function runOpenAICompatibleChat(params: {
       type: 'function',
       function: {
         name: 'analyzeChart',
-        description: 'Compute SMA20, EMA50, RSI14, MACD, Bollinger Bands, support/resistance levels, and trend bias.',
+        description: 'Compute EMA9, EMA21, RSI14, MACD, Bollinger Bands, VWAP, SMC BOS structure, support/resistance levels, and trend bias.',
         parameters: {
           type: 'object',
           properties: {
@@ -1008,7 +1018,7 @@ async function runGeminiChat(params: {
     {
       name: 'analyzeChart',
       description:
-        'Compute SMA20, EMA50, RSI14, MACD, Bollinger Bands, support/resistance levels, and trend bias.',
+        'Compute EMA9, EMA21, RSI14, MACD, Bollinger Bands, VWAP, SMC BOS structure, support/resistance levels, and trend bias.',
       parameters: {
         type: Type.OBJECT,
         properties: {
@@ -1251,7 +1261,7 @@ export async function sendChatMessage(params: {
     llmOutput = await runOpenAICompatibleChat({
       provider: 'openrouter',
       apiKey: openRouterKey,
-      model: process.env['OPENROUTER_MODEL']?.trim() || 'openai/gpt-4o',
+      model: process.env['OPENROUTER_MODEL']?.trim() || 'anthropic/claude-haiku-5.5',
       endpoint: 'https://openrouter.ai/api/v1/chat/completions',
       extraHeaders: {
         'HTTP-Referer': process.env['APP_URL'] || 'https://aurumdesk.app',
@@ -1269,7 +1279,7 @@ export async function sendChatMessage(params: {
     llmOutput = await runOpenAICompatibleChat({
       provider: 'openai',
       apiKey: openAiKey,
-      model: process.env['OPENAI_MODEL']?.trim() || 'gpt-4o',
+      model: process.env['OPENAI_MODEL']?.trim() || 'anthropic/claude-haiku-5.5',
       endpoint: 'https://api.openai.com/v1/chat/completions',
       systemPrompt,
       history: historyWindow,

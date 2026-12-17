@@ -184,7 +184,7 @@ export async function runMarketAnalysis(params: {
       'You are PropPayouts Dashboard Senior Market Strategist advising Sergiu Murgescu: The Prop Firm Nightmare | 96% Funding Rate on institutional XAUUSD and G10 FX markets. Respond strictly in JSON.',
     userPrompt: [
       `Perform a ${params.analysisType} market analysis on ${symbol} (${params.timeframe}).`,
-      `Spot: ${spotPrice}, SMA20: ${sma20}, EMA50: ${ema50}, RSI14: ${rsi14}, MACD Hist: ${macdHistogram}, BB: [${bbLower}, ${bbUpper}].`,
+      `Spot: ${spotPrice}, EMA9: ${sma20}, EMA21: ${ema50}, RSI14: ${rsi14}, MACD Hist: ${macdHistogram}, BB: [${bbLower}, ${bbUpper}].`,
       `Key levels: R1=${majorHigh}, Pivot=${midPivot}, S1=${majorLow}.`,
       `Detected patterns: ${patternReport.patterns.map((p) => `${p.name} (${p.confidence}%)`).join('; ')}.`,
       'Return JSON:',
@@ -222,7 +222,7 @@ export async function runMarketAnalysis(params: {
       Array.isArray(parsed?.keyTakeaways) && parsed.keyTakeaways.length > 0
         ? parsed.keyTakeaways.slice(0, 4)
         : [
-            `${symbol} (${params.timeframe}) holds ${trendDirection} structure relative to EMA50 ($${ema50}).`,
+            `${symbol} (${params.timeframe}) holds ${trendDirection} structure relative to EMA21 ($${ema50}).`,
             `Primary resistance sits at $${majorHigh.toFixed(decimals)} with institutional support near $${majorLow.toFixed(decimals)}.`,
             `RSI(14) at ${rsi14} and ${patternReport.patterns[0]?.code ?? 'SMC'} alignment support a ${suggestedAction} posture.`,
           ],
@@ -410,7 +410,7 @@ function createSeededArchive(): InsightsDailyBrief[] {
         },
       ],
       provider: 'openrouter',
-      model: 'openai/gpt-4o',
+      model: 'anthropic/claude-haiku-5.5',
     },
     {
       id: 'INS-2026-12-08',
@@ -440,7 +440,7 @@ function createSeededArchive(): InsightsDailyBrief[] {
         },
       ],
       provider: 'openrouter',
-      model: 'openai/gpt-4o',
+      model: 'anthropic/claude-haiku-5.5',
     },
   ];
 }
