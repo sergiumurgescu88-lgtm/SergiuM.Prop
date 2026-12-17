@@ -85,9 +85,9 @@
 - Delta în direcția trade-ului: +1
 - Ultima lumânare confirmă: +1
 - Preț față de VWAP confirmă: +1
-- **3/3** = intră cu lot maxim (0.05)
-- **2/3** = intră cu lot standard (0.03)
-- **≤1/3** = NU INTRA
+- **3/3 Footprint + 2/2 EMA+CRT = 5/5 → intră cu 0.05**
+- **2/3 Footprint + 2/2 EMA+CRT = 4/5 → 0.03**
+- **≤1/3 Footprint = NU INTRA (indiferent de EMA/CRT)**
 
 ### Exemplu real:
 - Buy Vol: 256, Sell Vol: 410 → Delta negativ ✅ pentru SELL
