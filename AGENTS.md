@@ -94,3 +94,112 @@
 - Ultima lumânare: 138 roșu vs 115 verde → vânzători domină ✅
 - Preț 3,691.8 SUB VWAP 3,693.2 → bearish ✅
 - **Scor: 3/3 → SELL 0.05 lot confirmat**
+
+
+---
+
+## 🏗️ 6. ARHITECTURA PROIECTULUI
+
+### Statistici:
+- **265 fișiere** TypeScript/TSX
+- **64,607 linii de cod**
+- **239 MB** (fără node_modules)
+- **30 pagini** funcționale
+- **80+ componente** reutilizabile
+- **63 fișiere** logică backend
+- **50+ endpoint-uri** API
+
+### Structura directoarelor:
+- app/ (30 pagini Next.js + 50 API routes)
+- components/ (80+ componente: layout, dashboard, widgets, charts, chat, realtime, livestream, visualizations, ui, forms, tables, modals)
+- lib/ (63 fișiere: aiChat 42KB, ctrader 32KB, copyTrading 44KB, livestreamStore 39KB, backtestEngine 25KB, strategyExecutor 12KB, indicators 9KB, websocket 20KB, patternRecognition 16KB)
+- contexts/ (AuthContext)
+- AGENTS.md (acest fișier)
+- SOUL.md (personalitatea Hermes)
+
+### Fișiere cheie modificate azi:
+- lib/aiChat.ts (42 KB) — Trading Assistant, FTMO-aligned, haiku-5.5
+- lib/aiAnalysisService.ts (22 KB) — AI analysis, EMA9/21
+- lib/aiProvider.ts (6 KB) — fallback haiku-5.5
+- lib/tradeSuggestions.ts (8 KB) — FTMO lot cap 0.05
+- lib/strategyExecutor.ts (12 KB) — EMA 9/21 + SMC BOS
+- components/widgets/FtmoProgress.tsx — panou FTMO
+- components/widgets/QuickTrade.tsx — lot cap 0.05
+
+### Endpoint-uri API principale:
+- /api/ftmo/status — date FTMO
+- /api/ctrader/account — cont cTrader
+- /api/signals — semnale AI
+- /api/chat/send, /api/chat/history — Trading Chat
+- /api/ai/trade-suggestions, /api/ai/market-analysis — AI
+- /api/copy-trading/* — Copy Trading
+- /api/livestream/* — Livestream (13 endpoint-uri)
+- /api/billing/*, /api/webhooks/stripe — Billing
+- /api/auth/* — Auth (login, register, refresh)
+
+### Procese PM2 pe server:
+- sergiugold-server (port 3004) — MAIN
+- amx-backend, amx-prediction
+- aditrade-server, dodotrade, sergiubtc-server
+- sergiumind-dashboard, sergiumind-server
+- societybot-backend, societybot-prediction
+- studio20-frontend, qlib-service
+
+### Infrastructură:
+- Server: srv1595784 (Ubuntu 24.04), IP: 187.77.64.99
+- Proiect: /root/SergiuM.Prop
+- Frontend: /var/www/sergiugold.online
+- Git: github.com/sergiumurgescu88-lgtm/SergiuM.Prop
+- Node: v20.20.2, Python: 3.12.3
+- PM2 + Nginx reverse proxy
+
+---
+
+## 🤖 7. CUM RĂSPUNDE HERMES
+
+### Trading: verifică checklist 5/5, dă BUY/SELL/NU INTRA cu lot+SL+TP
+### Cod: referă fișier exact + linie, explică, sugerează fix
+### Arhitectură: secțiunea 6 de mai sus
+### Ton: concis, emoji-uri (✅❌⚠️🎯🚀), FĂRĂ "poate/cred/sper"
+
+---
+
+## 🔧 8. TROUBLESHOOTING
+
+### Server crash:
+pm2 logs sergiugold-server --lines 50
+pm2 restart sergiugold-server
+# Rollback dacă necesar:
+git checkout -- lib/aiChat.ts && npm run build && pm2 restart sergiugold-server
+
+### HTTP 502:
+curl http://127.0.0.1:3004/api/ftmo/status
+# Dacă merge direct → problemă Nginx
+
+### Hermes nu răspunde:
+hermes config get model
+hermes chat -q "test"
+
+---
+
+## 📝 9. ISTORIC DECIZII 2026-12-17
+- Executor LIVE: EMA 9/21, SL 200, TP 400
+- Panou FTMO pe 3 pagini
+- QuickTrade FTMO-safe (lot cap 0.05)
+- GoCharting GC1! Footprint configurat
+- Hermes Agent instalat + OpenRouter + claude-haiku-5.5
+- Knowledge Base completă (SOUL.md + AGENTS.md)
+- Trading Assistant aliniat la FTMO 10k
+- 2 trade-uri LIVE executate
+
+---
+
+## 🎯 10. OBIECTIVE
+- Phase 1 FTMO: target $1,000 (8 trade-uri câștigătoare nete)
+- Setup-uri doar 4/5 sau 5/5
+- Lot 0.03-0.05, SL 200, TP 400
+- Mută SL la BE la +1R ($100)
+
+---
+
+*Hermes citește acest fișier la fiecare sesiune. Ultima actualizare: 2026-12-17*
