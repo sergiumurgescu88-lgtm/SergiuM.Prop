@@ -29,7 +29,7 @@ export const QuickTrade = memo(function QuickTrade() {
   const account = useAccountSummary();
 
   const [symbol, setSymbol] = useState<string>('XAUUSD');
-  const [lots, setLots] = useState<number>(0.5);
+  const [lots, setLots] = useState<number>(0.03); // FTMO 10k Phase 1: risc max $45/trade
   const [levelMode, setLevelMode] = useState<'price' | 'pips'>('pips');
   const [slValue, setSlValue] = useState<string>('120');
   const [tpValue, setTpValue] = useState<string>('240');
@@ -43,7 +43,7 @@ export const QuickTrade = memo(function QuickTrade() {
       if (!raw) return;
       const parsed = JSON.parse(raw) as Partial<StoredPrefs>;
       if (parsed.symbol) setSymbol(parsed.symbol);
-      if (typeof parsed.lots === 'number' && parsed.lots > 0) setLots(parsed.lots);
+      if (typeof parsed.lots === 'number' && parsed.lots > 0) setLots(Math.min(parsed.lots, 0.03)); // FTMO cap
       if (parsed.levelMode === 'price' || parsed.levelMode === 'pips') {
         setLevelMode(parsed.levelMode);
       }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { format } from 'date-fns';
 import {
   Activity,
@@ -48,6 +48,33 @@ export function SignalDetailModal({
   const [copiedFeedback, setCopiedFeedback] = useState(false);
   const [alertFeedback, setAlertFeedback] = useState(false);
   const [showBacktest, setShowBacktest] = useState(false);
+  const [aiThesis, setAiThesis] = useState<string | null>(null);
+  const [thesisLoading, setThesisLoading] = useState(false);
+
+  // Fetch AI thesis de la OpenRouter (Claude Haiku 5.5)
+  useEffect(() => {
+    if (!signal) { setAiThesis(null); return; }
+    let cancelled = false;
+    setThesisLoading(true);
+    fetch('/api/ai/thesis', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        side: signal.direction,
+        entry: signal.entryPrice,
+        sl: signal.stopLoss,
+        tp: signal.takeProfit1,
+        confidence: signal.confidence,
+        kronosTrend: 'N/A',
+        reason: 'EMA 20/42 + BOS',
+      }),
+    })
+      .then(r => r.json())
+      .then(d => { if (!cancelled && d?.ok) setAiThesis(d.thesis); })
+      .catch(() => {})
+      .finally(() => { if (!cancelled) setThesisLoading(false); });
+    return () => { cancelled = true; };
+  }, [signal?.id]);
 
   if (!signal) return null;
 
@@ -87,7 +114,7 @@ export function SignalDetailModal({
     placeOrder({
       side,
       type: 'MARKET',
-      volumeLots: 0.5,
+      volumeLots: 0.03,  // FTMO 10k Phase 1
       stopLoss: signal.stopLoss,
       takeProfit: signal.takeProfit2,
     });
@@ -170,7 +197,7 @@ export function SignalDetailModal({
                 )
               }
             >
-              {copiedFeedback ? 'Executed & Copied' : 'Copy & Execute 0.50 Lots'}
+              {copiedFeedback ? 'Executed & Copied' : 'Copy & Execute 0.03 Lots'}
             </Button>
           </div>
         </div>
@@ -275,7 +302,7 @@ export function SignalDetailModal({
           <div className="rounded-xl border border-slate-200 dark:border-[#2a2a2a] bg-slate-50 dark:bg-[#121212] p-4 space-y-2">
             <div className="font-semibold text-slate-900 dark:text-slate-100 inline-flex items-center gap-1.5">
               <Activity className="h-3.5 w-3.5 text-[#FFD700]" />
-              AI Desk Thesis &amp; Order Flow
+              AI Desk Thesis &amp; Order Flow {thesisLoading && <span className="text-xs text-gray-400 ml-2">(generating...)</span>}
             </div>
             <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
               {isBuy

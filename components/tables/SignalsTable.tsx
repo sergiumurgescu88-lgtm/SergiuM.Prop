@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { format } from 'date-fns';
 import { BellPlus, Check, Copy, LineChart } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
+import { FtmoProgress } from '@/components/widgets/FtmoProgress';
 import { AlertModal } from '@/components/modals/AlertModal';
 import { SignalDetailModal } from '@/components/modals/SignalDetailModal';
 import { useDataTable } from '@/hooks/useDataTable';
@@ -223,6 +224,7 @@ export function SignalsTable() {
 
   return (
     <>
+      <FtmoProgress />
       <Card
         noPadding
         title="AI Signals Matrix"

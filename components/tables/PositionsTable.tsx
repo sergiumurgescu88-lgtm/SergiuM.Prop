@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
+import { FtmoProgress } from '@/components/widgets/FtmoProgress';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { EditPositionModal } from '@/components/modals/EditPositionModal';
@@ -157,6 +158,7 @@ export function PositionsTable() {
 
   return (
     <>
+      <FtmoProgress />
       <Card
         noPadding
         title="Open Positions Ledger"

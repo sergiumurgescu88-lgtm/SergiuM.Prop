@@ -699,6 +699,24 @@ export function TradingViewChart({ height = 480 }: TradingViewChartProps) {
     };
   }, [quote.mid, chartType, timeframe, refetch]);
 
+  // Fetch semnale reale din executor (FTMO)
+  const [liveSignals, setLiveSignals] = useState<any[]>([]);
+  useEffect(() => {
+    let cancelled = false;
+    const fetchSignals = async () => {
+      try {
+        const r = await fetch('/api/signals');
+        const d = await r.json();
+        if (!cancelled && d?.ok && Array.isArray(d.signals)) {
+          setLiveSignals(d.signals);
+        }
+      } catch {}
+    };
+    fetchSignals();
+    const interval = setInterval(fetchSignals, 30_000); // refresh la 30s
+    return () => { cancelled = true; clearInterval(interval); };
+  }, []);
+
   // Markers & Price Lines derived from open positions, AI signals & Macro News
   const { markers, priceLines } = useMemo(() => {
     if (!candles || candles.length < 15) {
@@ -743,57 +761,35 @@ export function TradingViewChart({ height = 480 }: TradingViewChartProps) {
       }
     });
 
-    // AI Signal Diamond Markers
-    const sigCandleA = candles[Math.max(0, candles.length - 28)];
-    const sigCandleB = candles[Math.max(0, candles.length - 8)];
-    items.push(
-      {
-        id: 'sig-2041',
+    // Semnale reale din executor (FTMO 10k)
+    liveSignals.slice(0, 5).forEach((sig, idx) => {
+      const targetCandle = candles[Math.max(0, candles.length - (10 + idx * 3))];
+      if (!targetCandle) return;
+      items.push({
+        id: sig.id || `live-${idx}`,
         kind: 'ai-signal',
-        time: sigCandleB.time,
-        price: sigCandleB.low - 1.4,
-        title: 'AI Bullish Liquidity Sweep · SIG-2041',
-        subtitle: '88% Confidence · TP1 $3,718 · TP2 $3,732',
-        direction: 'BUY',
+        time: targetCandle.time,
+        price: sig.side === 'BUY' ? targetCandle.low - 1.4 : targetCandle.high + 1.4,
+        title: `${sig.side} ${sig.symbol} · ${sig.id}`,
+        subtitle: `${sig.confidence}% Confidence · R:R 1:${sig.rr || 2} · Phase ${sig.phase}`,
+        direction: sig.side,
         signalPayload: {
-          id: 'SIG-2041',
-          symbol: 'XAUUSD',
-          direction: 'BUY',
-          entryPrice: sigCandleB.close,
-          stopLoss: Number((sigCandleB.close - 12).toFixed(2)),
-          takeProfit1: Number((sigCandleB.close + 14).toFixed(2)),
-          takeProfit2: Number((sigCandleB.close + 28).toFixed(2)),
-          takeProfit3: Number((sigCandleB.close + 42).toFixed(2)),
-          confidence: 88,
-          timestamp: new Date(sigCandleB.time * 1000).toISOString(),
-          source: 'AI Engine',
-          status: 'Active',
+          id: sig.id,
+          symbol: sig.symbol,
+          direction: sig.side,
+          entryPrice: sig.entry,
+          stopLoss: sig.sl,
+          takeProfit1: sig.tp1,
+          takeProfit2: Number((sig.tp1 + (sig.tp1 - sig.entry)).toFixed(2)),
+          takeProfit3: Number((sig.tp1 + 2 * (sig.tp1 - sig.entry)).toFixed(2)),
+          confidence: sig.confidence,
+          timestamp: sig.timestamp,
+          source: 'FTMO Executor + Kronos',
+          status: sig.status || 'Active',
         },
-      },
-      {
-        id: 'sig-2038',
-        kind: 'ai-signal',
-        time: sigCandleA.time,
-        price: sigCandleA.high + 1.4,
-        title: 'AI Distribution Exhaustion · SIG-2038',
-        subtitle: '79% Confidence · Mean Reversion Setup',
-        direction: 'SELL',
-        signalPayload: {
-          id: 'SIG-2038',
-          symbol: 'XAUUSD',
-          direction: 'SELL',
-          entryPrice: sigCandleA.close,
-          stopLoss: Number((sigCandleA.close + 10).toFixed(2)),
-          takeProfit1: Number((sigCandleA.close - 12).toFixed(2)),
-          takeProfit2: Number((sigCandleA.close - 24).toFixed(2)),
-          takeProfit3: Number((sigCandleA.close - 36).toFixed(2)),
-          confidence: 79,
-          timestamp: new Date(sigCandleA.time * 1000).toISOString(),
-          source: 'AI Engine',
-          status: 'Hit TP1',
-        },
-      }
-    );
+      });
+    });
+
 
     // Macro News Event Flag Marker
     const newsCandle = candles[Math.max(0, candles.length - 42)];

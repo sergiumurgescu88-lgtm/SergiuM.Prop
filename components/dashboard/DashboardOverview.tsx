@@ -14,6 +14,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { hasPermission } from '@/lib/rbac';
 import { RoleRestrictedNotice } from '@/components/auth/RoleGuard';
 import { AccountOverview } from '@/components/widgets/AccountOverview';
+import { FtmoProgress } from '@/components/widgets/FtmoProgress';
 import { LivePrice } from '@/components/widgets/LivePrice';
 import { ActivePositions } from '@/components/widgets/ActivePositions';
 import { RecentSignals } from '@/components/widgets/RecentSignals';
@@ -321,6 +322,8 @@ export function DashboardOverview({ routeOverride }: DashboardOverviewProps) {
     >
       {activeRoute === 'overview' && (
         <>
+          <FtmoProgress />
+
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
             <div className="xl:col-span-7 flex flex-col gap-6">
               <LivePrice />

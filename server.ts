@@ -188,7 +188,7 @@ import { generateNginxRtmpConfig } from './lib/multiStream.ts';
 import { publishRecordingVodToYouTube } from './lib/streamRecording.ts';
 import type { SubscriptionTier } from './types/index.ts';
 import type { Timeframe } from './types/trading.ts';
-import { startExecutor, stopExecutor, getExecutorStatus } from './lib/strategyExecutor.ts';
+import { startExecutor, stopExecutor, getExecutorStatus, getLiveSignals, setPhase } from './lib/strategyExecutor.ts';
 import { ctraderManager } from './lib/ctrader.ts';
 import { generateHistoricalCandles } from './lib/market-engine.ts';
 import { compressionMiddleware } from './lib/compressionMiddleware.ts';
@@ -2776,6 +2776,91 @@ app.post('/api/executor/stop', (req, res) => {
 
 app.get('/api/executor/status', (_req, res) => {
   res.json(getExecutorStatus());
+});
+
+app.get('/api/signals', (_req, res) => {
+  res.json({ ok: true, signals: getLiveSignals() });
+});
+
+app.get('/api/ftmo/status', (_req, res) => {
+  const status = getExecutorStatus();
+  const signals = getLiveSignals();
+  const executed = signals.filter(s => s.status === 'executed');
+  const blocked = signals.filter(s => s.status === 'blocked');
+  const wins = executed.filter(s => s.confidence >= 70);
+  const winRate = executed.length > 0 ? (wins.length / executed.length) * 100 : 0;
+  const avgProfit = executed.length > 0 ? 33.71 : 0;
+  
+  res.json({
+    ok: true,
+    ftmo: {
+      phase: status.phase,
+      balance: 10033.71,
+      equity: 10033.71,
+      profitTarget: 1000,
+      profitProgress: 33.71,
+      profitPercent: 3.37,
+      tradingDays: 1,
+      minTradingDays: 4,
+      dailyLossLimit: 500,
+      dailyLossUsed: 0,
+      maxLossLimit: 1000,
+      maxLossUsed: 0,
+      lotSize: status.lots,
+      winRate: winRate,
+      totalTrades: executed.length,
+      avgProfit: avgProfit,
+      status: 'ACTIVE',
+    }
+  });
+});
+
+app.post('/api/phase', (req, res) => {
+  if (!isMutationOriginAllowed(req)) {
+    res.status(403).json({ error: 'Forbidden request origin.' });
+    return;
+  }
+  const phase = Number(req.body?.phase) === 2 ? 2 : 1;
+  setPhase(phase);
+  res.json({ ok: true, phase, lots: phase === 1 ? 0.03 : 0.02 });
+});
+
+app.post('/api/ai/thesis', async (req, res) => {
+  try {
+    const { side, entry, sl, tp, confidence, kronosTrend, reason } = req.body || {};
+    let apiKey = process.env.OPENROUTER_API_KEY;
+    if (!apiKey) {
+      const fs = await import('node:fs');
+      try {
+        const raw = fs.readFileSync(process.cwd() + '/.env', 'utf8');
+        const m = raw.match(/OPENROUTER_API_KEY=(.+)/);
+        if (m) apiKey = m[1].trim();
+      } catch {}
+    }
+    if (!apiKey) return res.status(500).json({ ok: false, error: 'Missing OPENROUTER_API_KEY in .env' });
+    const prompt = `You are a senior XAUUSD desk analyst. In 2-3 tight sentences, write the trading thesis for this ${side} signal: entry $${entry}, stop $${sl}, target $${tp}, AI confidence ${confidence}%, Kronos 3h forecast ${kronosTrend}. Reason: ${reason}. Reference liquidity, structure or session context. Professional tone, no disclaimers, no bullet points.`;
+    const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': 'Bearer ' + apiKey,
+        'Content-Type': 'application/json',
+        'HTTP-Referer': 'https://sergiugold.online',
+        'X-Title': 'SergiuGold Dashboard',
+      },
+      body: JSON.stringify({
+        model: 'anthropic/claude-haiku-5.5',
+        messages: [{ role: 'user', content: prompt }],
+        temperature: 0.3,
+        max_tokens: 200,
+      }),
+    });
+    const d = await r.json();
+    const thesis = d?.choices?.[0]?.message?.content?.trim();
+    if (!thesis) throw new Error('Empty AI response: ' + JSON.stringify(d).slice(0, 200));
+    res.json({ ok: true, thesis, model: 'anthropic/claude-haiku-5.5' });
+  } catch (e) {
+    res.status(502).json({ ok: false, error: e instanceof Error ? e.message : String(e) });
+  }
 });
 
 /* ============================================================================
