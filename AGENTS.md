@@ -62,3 +62,35 @@
 - Server: Node.js pe port 3004 (PM2: sergiugold-server)
 - Frontend: /var/www/sergiugold.online
 - Endpoint-uri: /api/ctrader/status, /api/ftmo/status, /api/signals
+
+
+## 👁️ CUM CITEȘTI FOOTPRINT (GC1! 15m) — Simplu
+
+### Regula #1: DELTA (stânga-sus pe chart)
+- Vezi "Buy Vol" și "Sell Vol"
+- **Sell Vol > Buy Vol** → Delta NEGATIV → 🔴 Bearish (bun pentru SELL)
+- **Buy Vol > Sell Vol** → Delta POZITIV → 🟢 Bullish (bun pentru BUY)
+- Diferența mare (>30%) = semnal puternic
+
+### Regula #2: LUMÂNAREA CURENTĂ
+- Numere ROȘII mari în lumânare = vânzători agresivi
+- Numere VERZI mari în lumânare = cumpărători agresivi
+- Dacă roșu > verde în ultima lumânare → presiune de vânzare
+
+### Regula #3: PREȚ vs VWAP
+- Preț SUB VWAP → bias BEARISH (caută SELL)
+- Preț PESTE VWAP → bias BULLISH (caută BUY)
+
+### Regula #4: SCORE FOOTPRINT (0-3)
+- Delta în direcția trade-ului: +1
+- Ultima lumânare confirmă: +1
+- Preț față de VWAP confirmă: +1
+- **3/3** = intră cu lot maxim (0.05)
+- **2/3** = intră cu lot standard (0.03)
+- **≤1/3** = NU INTRA
+
+### Exemplu real:
+- Buy Vol: 256, Sell Vol: 410 → Delta negativ ✅ pentru SELL
+- Ultima lumânare: 138 roșu vs 115 verde → vânzători domină ✅
+- Preț 3,691.8 SUB VWAP 3,693.2 → bearish ✅
+- **Scor: 3/3 → SELL 0.05 lot confirmat**

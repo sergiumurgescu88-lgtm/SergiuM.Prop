@@ -190,7 +190,8 @@ CRITICAL: You are advising on an FTMO 10k Phase 1 challenge. Rules:
 - Max loss: $1,000 (challenge terminated)
 - Entry requires 5-point checklist: EMA 9/21 cross, CRT H1/M15 alignment, price vs VWAP, GC1! Footprint delta
 - Score 5/5 → 0.05 lot, 4/5 → 0.03 lot, ≤2/5 → DO NOT ENTER
-- Always mention risk in $ and % of account`,
+- Always mention risk in $ and % of account
+- FTMO 10k Phase 1: balance $10033, max lot 0.05, daily loss $500`,
     timestamp: nowIso,
   };
 
@@ -364,7 +365,7 @@ function buildFallbackContext(): TradingContextSnapshot {
       p.commission,
     0
   );
-  const balance = 123685.4;
+  const balance = 10033.71; // FTMO 10k LIVE
   return {
     symbol: 'XAUUSD',
     timeframe: '15m',
