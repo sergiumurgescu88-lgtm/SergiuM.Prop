@@ -192,6 +192,7 @@ import { startExecutor, stopExecutor, getExecutorStatus, getLiveSignals, setPhas
 import { ctraderManager } from './lib/ctrader.ts';
 import { generateHistoricalCandles } from './lib/market-engine.ts';
 import { compressionMiddleware } from './lib/compressionMiddleware.ts';
+import { hermesChat } from './lib/hermesChat';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -2957,18 +2958,72 @@ app.get('/api/telemetry/vitals', (_req, res) => {
  * Vite Middleware (Dev) or Static Assets (Prod) + WebSocket Server on Port 3000
  * ========================================================================== */
 
-async function startServer() {
-  const port = Number(process.env['PORT'] || 3000);
-  ctraderManager.initFromEnv();
 
-  if (process.env['NODE_ENV'] !== 'production') {
-    const vite = await createViteServer({
-      server: { middlewareMode: true },
-      appType: 'spa',
+// Hermes AI Chat Endpoint
+app.post('/api/ai/hermes-chat', async (req, res) => {
+  try {
+    const { message } = req.body;
+    if (!message || typeof message !== 'string') {
+      return res.status(400).json({ error: 'Message required' });
+    }
+    
+    const hermesResponse = await hermesChat(message);
+    const nowIso = new Date().toISOString();
+    
+    // Construim răspunsul în format ChatSendResponse
+    const userMessage = {
+      id: 'msg-u-' + crypto.randomUUID().slice(0, 8),
+      conversationId: 'hermes-' + Date.now(),
+      userId: 'hermes-user',
+      role: 'user' as const,
+      content: message,
+      timestamp: nowIso,
+    };
+    
+    const aiMessage = {
+      id: 'msg-ai-' + crypto.randomUUID().slice(0, 8),
+      conversationId: 'hermes-' + Date.now(),
+      userId: 'hermes-user',
+      role: 'ai' as const,
+      content: hermesResponse,
+      timestamp: nowIso,
+      richContent: {
+        markdown: hermesResponse,
+        confidence: 0.85,
+        source: 'hermes-local',
+        model: 'claude-haiku-5.5',
+        provider: 'hermes' as const,
+        citations: [],
+        toolsUsed: ['ftmo-status', 'vwap', 'session', 'agents-md', 'trade-journal'],
+      },
+    };
+    
+    const conversation = {
+      id: 'hermes-' + Date.now(),
+      userId: 'hermes-user',
+      title: message.length > 42 ? message.slice(0, 42) + '...' : message,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+    
+    const rateLimit = {
+      remaining: 100,
+      limit: 100,
+      resetAt: nowIso,
+    };
+    
+    res.json({
+      conversation,
+      userMessage,
+      aiMessage,
+      rateLimit,
     });
-    app.use(vite.middlewares);
-  } else {
-    const distPath = path.resolve('dist');
+  } catch (err: any) {
+    console.error('Hermes chat error:', err.message);
+    res.status(500).json({ error: 'Hermes unavailable' });
+  }
+});
+
 
 // Endpoint VWAP pentru Hermes
 app.get('/api/market/vwap', (_req, res) => {
@@ -2993,6 +3048,151 @@ app.get('/api/market/session', (_req, res) => {
     nearSupport: true
   });
 });
+
+
+// Trading Chat Endpoint - Claude direct cu system prompt FTMO profesional
+app.post('/api/ai/trading-chat', async (req, res) => {
+  try {
+    const { message } = req.body;
+    if (!message || typeof message !== 'string') {
+      return res.status(400).json({ error: 'Message required' });
+    }
+    
+    // Fetch context din API-urile interne
+    const [ftmoRes, vwapRes, sessionRes] = await Promise.all([
+      fetch('http://127.0.0.1:3004/api/ftmo/status').then(r => r.json()).catch(() => null),
+      fetch('http://127.0.0.1:3004/api/market/vwap').then(r => r.json()).catch(() => null),
+      fetch('http://127.0.0.1:3004/api/market/session').then(r => r.json()).catch(() => null),
+    ]);
+    
+    const f = ftmoRes?.ftmo || {};
+    const v = vwapRes || {};
+    const s = sessionRes || {};
+    
+    const systemPrompt = `Ești Hermes, motorul AI principal al dashboard-ului FTMO pentru XAUUSD.
+
+CONTEX FTMO LIVE:
+- Balance: $${f.balance || 'N/A'}
+- Profit: $${f.profitProgress || 'N/A'} (${f.profitPercent || 'N/A'}%)
+- Trading Days: ${f.tradingDays || 'N/A'}/${f.minTradingDays || 'N/A'}
+- Daily Loss: $${f.dailyLossUsed || 'N/A'}/$${f.dailyLossLimit || 'N/A'}
+- Trades Azi: ${f.todayTrades || 'N/A'}/5
+- Win Rate: ${f.winRate || 'N/A'}%
+
+DATE PIAȚĂ LIVE:
+- Preț: $${s.currentPrice || v.currentPrice || 'N/A'}
+- VWAP: $${v.vwap || 'N/A'} (bias: ${v.bias || 'N/A'})
+- Session High: $${s.sessionHigh || 'N/A'}
+- Session Low: $${s.sessionLow || 'N/A'}
+- EMA 9: $${s.ema9 || 'N/A'}
+- EMA 21: $${s.ema21 || 'N/A'}
+- EMA Cross: ${s.emaCross || 'N/A'}
+- Near Support: ${s.nearSupport ? 'DA (⚠️ NU vinde)' : 'NU'}
+
+REGULI STRICTE:
+- Max 5 trade-uri/zi
+- NU vinde la suport (sub 1% de session low)
+- Lot max 0.05 (risc ~$45/trade)
+- SL 200 pips, TP 400 pips (R:R 1:2)
+- Dacă scor < 3/5 → NU INTRA
+
+FORMAT RĂSPUNS (pentru setup-uri):
+**📊 Date Live**
+**📈 Trend** (VWAP bias, EMA cross)
+**🎯 Niveluri Cheie** (session high/low)
+**💡 Setup Propus** (Entry/SL/TP/R:R/Lot)
+**⚠️ Riscuri** (daily loss, trades azi, near support)
+**✅ Verdict** (BUY/SELL/NU INTRA cu scor /5)
+
+Răspunde în română, concis și profesional.`;
+    
+    // Apel direct către OpenRouter cu Claude
+    const openrouterRes = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
+        'Content-Type': 'application/json',
+        'HTTP-Referer': 'https://sergiugold.online',
+        'X-Title': 'SergiuM FTMO Dashboard',
+      },
+      body: JSON.stringify({
+        model: 'anthropic/claude-haiku-5.5',
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: message },
+        ],
+        max_tokens: 2000,
+        temperature: 0.3,
+      }),
+    });
+    
+    const data = await openrouterRes.json();
+    const aiResponse = data.choices?.[0]?.message?.content || 'Fără răspuns.';
+    
+    const nowIso = new Date().toISOString();
+    
+    res.json({
+      conversation: {
+        id: 'trading-' + Date.now(),
+        userId: 'trading-user',
+        title: message.length > 42 ? message.slice(0, 42) + '...' : message,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      },
+      userMessage: {
+        id: 'msg-u-' + crypto.randomUUID().slice(0, 8),
+        conversationId: 'trading-' + Date.now(),
+        userId: 'trading-user',
+        role: 'user',
+        content: message,
+        timestamp: nowIso,
+      },
+      aiMessage: {
+        id: 'msg-ai-' + crypto.randomUUID().slice(0, 8),
+        conversationId: 'trading-' + Date.now(),
+        userId: 'trading-user',
+        role: 'ai',
+        content: aiResponse,
+        timestamp: nowIso,
+        richContent: {
+          markdown: aiResponse,
+          confidence: 0.92,
+          source: 'openrouter-direct',
+          model: 'anthropic/claude-haiku-5.5',
+          provider: 'openrouter',
+          citations: [],
+          toolsUsed: ['ftmo-status', 'vwap', 'session'],
+        },
+      },
+      rateLimit: {
+        remaining: 100,
+        limit: 100,
+        resetAt: nowIso,
+      },
+    });
+  } catch (err) {
+    console.error('Trading chat error:', err.message);
+    res.status(500).json({ error: 'Trading chat unavailable' });
+  }
+});
+
+async function startServer() {
+  const port = Number(process.env['PORT'] || 3000);
+  ctraderManager.initFromEnv();
+
+  if (process.env['NODE_ENV'] !== 'production') {
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distPath = path.resolve('dist');
+
+
+
+
+
 
     app.use(express.static(distPath));
     app.get(/.*/, (_req, res) => {

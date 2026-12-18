@@ -277,7 +277,11 @@ export function ChatInterface({
       }
 
       try {
-        const resp = await fetch('/api/chat/send', {
+        // Hermes pentru Suggest a trade / What's the trend
+        const isHermesQuery = trimmed === 'Suggest a trade' || trimmed === "What's the trend?";
+        const endpoint = isHermesQuery ? '/api/ai/hermes-chat' : '/api/chat/send';
+        
+        const resp = await fetch(endpoint, {
           method: 'POST',
           credentials: 'include',
           headers: {
