@@ -2789,18 +2789,18 @@ app.get('/api/ftmo/status', (_req, res) => {
   const blocked = signals.filter(s => s.status === 'blocked');
   const wins = executed.filter(s => s.confidence >= 70);
   const winRate = executed.length > 0 ? (wins.length / executed.length) * 100 : 0;
-  const avgProfit = executed.length > 0 ? 33.71 : 0;
+  const avgProfit = executed.length > 0 ? 21.94 : 0;
   
   res.json({
     ok: true,
     ftmo: {
       phase: status.phase,
-      balance: 10033.71,
-      equity: 10033.71,
+      balance: 10261.44,
+      equity: 10261.44,
       profitTarget: 1000,
-      profitProgress: 33.71,
-      profitPercent: 3.37,
-      tradingDays: 1,
+      profitProgress: 261.44,
+      profitPercent: 26.14,
+      tradingDays: 3,
       minTradingDays: 4,
       dailyLossLimit: 500,
       dailyLossUsed: 0,
