@@ -24,6 +24,13 @@ interface FtmoStatus {
   totalTrades: number;
   avgProfit: number;
   status: string;
+  maxDrawdownUsed: number;
+  maxDrawdownLimit: number;
+  dailyPnL: number;
+  todayTrades: number;
+  maxTodayTrades: number;
+  dailyLossBuffer: number;
+  profitFactor: number;
 }
 
 export const FtmoProgress = memo(function FtmoProgress() {
@@ -51,7 +58,34 @@ export const FtmoProgress = memo(function FtmoProgress() {
           <div className="h-16 rounded-lg bg-slate-200 dark:bg-[#242424]" />
           <div className="h-24 rounded-lg bg-slate-200 dark:bg-[#242424]" />
         </div>
-      </Card>
+      
+      {/* NOU: 5 Metrici Extra FTMO */}
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mt-4 pt-4 border-t border-white/10">
+        <div className="text-center p-2 rounded-lg bg-white/5">
+          <div className="text-[10px] uppercase text-gray-400 mb-1">Max Drawdown</div>
+          <div className="text-sm font-bold text-red-400">-${status?.maxDrawdownUsed}</div>
+          <div className="text-[10px] text-gray-500">/ ${status?.maxDrawdownLimit}</div>
+        </div>
+        <div className="text-center p-2 rounded-lg bg-white/5">
+          <div className="text-[10px] uppercase text-gray-400 mb-1">Daily P&L</div>
+          <div className={cn("text-sm font-bold", status?.dailyPnL >= 0 ? "text-green-400" : "text-red-400")}>
+            ${status?.dailyPnL}
+          </div>
+        </div>
+        <div className="text-center p-2 rounded-lg bg-white/5">
+          <div className="text-[10px] uppercase text-gray-400 mb-1">Trades Azi</div>
+          <div className="text-sm font-bold text-white">{status?.todayTrades} <span className="text-gray-500">/ {status?.maxTodayTrades}</span></div>
+        </div>
+        <div className="text-center p-2 rounded-lg bg-white/5">
+          <div className="text-[10px] uppercase text-gray-400 mb-1">Daily Buffer</div>
+          <div className="text-sm font-bold text-green-400">${status?.dailyLossBuffer}</div>
+        </div>
+        <div className="text-center p-2 rounded-lg bg-white/5">
+          <div className="text-[10px] uppercase text-gray-400 mb-1">Profit Factor</div>
+          <div className="text-sm font-bold text-blue-400">{status?.profitFactor}</div>
+        </div>
+      </div>
+    </Card>
     );
   }
 
@@ -120,6 +154,33 @@ export const FtmoProgress = memo(function FtmoProgress() {
           <span className="text-xs text-slate-400">
             {status.minTradingDays - status.tradingDays} zile rămase · {formatCurrency(status.profitTarget - status.profitProgress)} până la target
           </span>
+        </div>
+      </div>
+    
+      {/* NOU: 5 Metrici Extra FTMO */}
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mt-4 pt-4 border-t border-white/10">
+        <div className="text-center p-2 rounded-lg bg-white/5">
+          <div className="text-[10px] uppercase text-gray-400 mb-1">Max Drawdown</div>
+          <div className="text-sm font-bold text-red-400">-${status?.maxDrawdownUsed}</div>
+          <div className="text-[10px] text-gray-500">/ ${status?.maxDrawdownLimit}</div>
+        </div>
+        <div className="text-center p-2 rounded-lg bg-white/5">
+          <div className="text-[10px] uppercase text-gray-400 mb-1">Daily P&L</div>
+          <div className={cn("text-sm font-bold", status?.dailyPnL >= 0 ? "text-green-400" : "text-red-400")}>
+            ${status?.dailyPnL}
+          </div>
+        </div>
+        <div className="text-center p-2 rounded-lg bg-white/5">
+          <div className="text-[10px] uppercase text-gray-400 mb-1">Trades Azi</div>
+          <div className="text-sm font-bold text-white">{status?.todayTrades} <span className="text-gray-500">/ {status?.maxTodayTrades}</span></div>
+        </div>
+        <div className="text-center p-2 rounded-lg bg-white/5">
+          <div className="text-[10px] uppercase text-gray-400 mb-1">Daily Buffer</div>
+          <div className="text-sm font-bold text-green-400">${status?.dailyLossBuffer}</div>
+        </div>
+        <div className="text-center p-2 rounded-lg bg-white/5">
+          <div className="text-[10px] uppercase text-gray-400 mb-1">Profit Factor</div>
+          <div className="text-sm font-bold text-blue-400">{status?.profitFactor}</div>
         </div>
       </div>
     </Card>

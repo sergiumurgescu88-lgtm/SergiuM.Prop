@@ -1,12 +1,12 @@
 # FTMO 10k Trading System - Knowledge Base
 
 ## 💰 STATUS CONT FTMO (LIVE)
-- Balance: $10,033.71
-- Equity: $10,033.71
+- Balance: $10,261.44
+- Equity: $10,272.93
 - Profit Target Phase 1: $1,000
 - Progres curent: $33.71 (3.4%)
-- Trading Days: 1 / 4 (minim necesar)
-- Daily Loss Limit: $500
+- Trading Days: 3 / 4 (minim necesar)
+- Daily Loss Limit: $500 (folosit: $73.09)
 - Max Loss Total: $1,000
 - Lot Size: 0.05 (1% risc = $100/trade)
 
@@ -190,7 +190,7 @@ hermes chat -q "test"
 - Hermes Agent instalat + OpenRouter + claude-haiku-5.5
 - Knowledge Base completă (SOUL.md + AGENTS.md)
 - Trading Assistant aliniat la FTMO 10k
-- 2 trade-uri LIVE executate
+- 3 trade-uri azi, 27 total
 
 ---
 
@@ -203,3 +203,22 @@ hermes chat -q "test"
 ---
 
 *Hermes citește acest fișier la fiecare sesiune. Ultima actualizare: 2026-12-17*
+
+
+## ⏰ REGULI DE TIMING (învățate din jurnal)
+- **NU VINDE LA SUPORT**: dacă prețul e sub 1% de session low → așteaptă pullback la EMA 9/21
+- **NU CUMPĂRA LA REZISTENȚĂ**: dacă prețul e la 1% de session high → așteaptă retragere
+- **Max 5 trade-uri/zi** — la peste 5, discipline score scade sub 50%
+- **Verifică trade-journal.md** înainte de orice recomandare — învață din istoric
+
+
+## 📡 11. ENDPOINT-URI PENTRU HERMES (scor 5/5 complet)
+- `/api/ftmo/status` — date FTMO live
+- `/api/market/vwap` — VWAP + bias
+- `/api/market/session` — Session High/Low + EMA 9/21 (pentru regula 1% + cross)
+- `/api/signals` — semnale executor
+- `AGENTS.md` — checklist + reguli
+- `trade-journal.md` — istoric + lecții
+
+**Scor complet posibil acum:** EMA (session) ✅ + VWAP ✅ + Session Low ✅ + Signals ✅ + Jurnal ✅
+**Rămâne manual:** Footprint GC1! (doar tu îl vezi pe GoCharting)

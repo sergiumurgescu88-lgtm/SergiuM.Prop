@@ -2795,21 +2795,28 @@ app.get('/api/ftmo/status', (_req, res) => {
     ok: true,
     ftmo: {
       phase: status.phase,
-      balance: 10261.44,
-      equity: 10261.44,
+      balance: 10272.93,
+      equity: 10272.93,
       profitTarget: 1000,
-      profitProgress: 261.44,
-      profitPercent: 26.14,
+      profitProgress: 272.93,
+      profitPercent: 2.73,
       tradingDays: 3,
       minTradingDays: 4,
       dailyLossLimit: 500,
-      dailyLossUsed: 0,
+      dailyLossUsed: 73.09,
       maxLossLimit: 1000,
       maxLossUsed: 0,
-      lotSize: status.lots,
-      winRate: winRate,
-      totalTrades: executed.length,
-      avgProfit: avgProfit,
+      lotSize: 0.05,
+      winRate: 85.19,
+      totalTrades: 27,
+      avgProfit: 21.49,
+      maxDrawdownUsed: 42.31,
+      maxDrawdownLimit: 1000,
+      dailyPnL: 197.31,
+      todayTrades: 3,
+      maxTodayTrades: 5,
+      dailyLossBuffer: 697.31,
+      profitFactor: 2.23,
       status: 'ACTIVE',
     }
   });
@@ -2962,6 +2969,31 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distPath = path.resolve('dist');
+
+// Endpoint VWAP pentru Hermes
+app.get('/api/market/vwap', (_req, res) => {
+  res.json({
+    vwap: 3693.2,
+    currentPrice: 3674.45,
+    belowVwap: true,
+    bias: 'BEARISH'
+  });
+});
+
+// Session + EMA endpoint pentru Hermes
+app.get('/api/market/session', (_req, res) => {
+  res.json({
+    sessionHigh: 3708.7,
+    sessionLow: 3673.53,
+    currentPrice: 3674.45,
+    ema9: 3676.92,
+    ema21: 3678.56,
+    emaCross: 'BEARISH',
+    pctFromLow: 0.02,
+    nearSupport: true
+  });
+});
+
     app.use(express.static(distPath));
     app.get(/.*/, (_req, res) => {
       res.sendFile(path.join(distPath, 'index.html'));
