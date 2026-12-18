@@ -193,6 +193,9 @@ import { ctraderManager } from './lib/ctrader.ts';
 import { generateHistoricalCandles } from './lib/market-engine.ts';
 import { compressionMiddleware } from './lib/compressionMiddleware.ts';
 import { hermesChat } from './lib/hermesChat';
+import { evaluateRisk, calculatePositionSize } from './lib/riskEngine';
+import { technicalAgent, riskAgent, contextAgent, combineSubAgents } from './lib/subAgents';
+import tradingChatRouter from './lib/tradingChatEndpoint';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -3176,6 +3179,8 @@ Răspunde în română, concis și profesional.`;
   }
 });
 
+app.use(tradingChatRouter);
+
 async function startServer() {
   const port = Number(process.env['PORT'] || 3000);
   ctraderManager.initFromEnv();
@@ -3194,6 +3199,18 @@ async function startServer() {
 
 
 
+
+app.get('/api/market/vwap', (_req, res) => {
+  res.json({ vwap: 3693.2, currentPrice: 3674.45, belowVwap: true, bias: 'BEARISH' });
+});
+
+app.get('/api/market/session', (_req, res) => {
+  res.json({
+    sessionHigh: 3708.7, sessionLow: 3673.53, currentPrice: 3674.45,
+    ema9: 3676.92, ema21: 3678.56, emaCross: 'BEARISH',
+    pctFromLow: 0.02, nearSupport: true
+  });
+});
     app.use(express.static(distPath));
     app.get(/.*/, (_req, res) => {
       res.sendFile(path.join(distPath, 'index.html'));
